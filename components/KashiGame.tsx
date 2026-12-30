@@ -101,7 +101,7 @@ export default function KashiGame() {
       <div className="hud card"><h2>Kashi Darshan</h2><p>{message}</p><p>Footwear: {shoesStored ? 'jama' : 'pehne hue'} · Gadgets: {gadgetsStored ? 'jama' : 'saath hain'} · Darshan: {visited ? 'complete' : 'pending'}</p>
         <button className="action" onClick={() => nearEntrance ? (setShoesStored(true), setMessage('Footwear jama ho gaya.')) : setMessage('Entrance ke paas jaiye.')}>Footwear jama</button>{' '}
         <button className="action" onClick={() => nearEntrance ? (setGadgetsStored(true), setMessage('Gadgets free locker mein jama ho gaye.')) : setMessage('Entrance ke paas jaiye.')}>Gadgets jama</button>{' '}
-        <button className="action" onClick={darshan}>Darshan</button><p><Link href="/">Somnath survey par lautें</Link></p>
+        <button className="action" onClick={darshan}>Darshan</button><p><Link href="/">Somnath survey</Link> · <Link href="/routes">Road map</Link> · <Link href="/kedarnath">Kedarnath trek survey</Link></p>
       </div>
       <div className="mobile"><span /><button onPointerDown={() => touch('up', true)} onPointerUp={() => touch('up', false)} onPointerCancel={() => touch('up', false)}>↑</button><span /><button onPointerDown={() => touch('left', true)} onPointerUp={() => touch('left', false)} onPointerCancel={() => touch('left', false)}>←</button><button onPointerDown={() => touch('down', true)} onPointerUp={() => touch('down', false)} onPointerCancel={() => touch('down', false)}>↓</button><button onPointerDown={() => touch('right', true)} onPointerUp={() => touch('right', false)} onPointerCancel={() => touch('right', false)}>→</button></div>
     </>}
