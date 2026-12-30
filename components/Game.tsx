@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import somnathMap from '@/data/somnath-osm.json';
+import { addSomnathInspiredTemple } from '@/components/temple';
 import { buyItem, freshProgress, LABELS, parseProgress, PRICES, SAVE_KEY, useItem, type Item } from '@/lib/progress';
 
 type Mode = 'walk' | 'drive';
@@ -80,19 +81,7 @@ export default function Game() {
       }
     }
 
-    // Building mass follows the OSM footprint. Height and roof remain artistic blockout.
-    const footprint = somnathMap.templeBuilding.outline;
-    const shape = new THREE.Shape();
-    footprint.forEach(([east, south], index) => {
-      const x = -10 + east * 0.45, y = 34 - south * 0.45;
-      if (index === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
-    });
-    shape.closePath();
-    const mass = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 9, bevelEnabled: false }), new THREE.MeshStandardMaterial({ color: 0xd3b07a, roughness: 0.9, side: THREE.DoubleSide }));
-    mass.rotation.x = -Math.PI / 2; mass.position.y = 0.15; mass.castShadow = true; mass.receiveShadow = true; scene.add(mass);
-    const spire = new THREE.Mesh(new THREE.ConeGeometry(5.5, 19, 8), new THREE.MeshStandardMaterial({ color: 0xc79d62, roughness: 0.8 }));
-    spire.position.set(-17, 18.5, -46); spire.castShadow = true; scene.add(spire);
-    box(scene, [5, 4, 0.8], 0x4d3e31, -10, 2.2, -38);
+    addSomnathInspiredTemple(scene, somnathMap.templeBuilding.outline);
     // Generic service markers near the placeholder entrance, not surveyed positions.
     box(scene, [3.5, 2.5, 2.5], 0x887450, -1, 1.25, -16);
     box(scene, [3.5, 2.5, 2.5], 0x746b5b, 4, 1.25, -16);
@@ -186,7 +175,7 @@ export default function Game() {
     <div className="viewport" ref={host} />
     {error ? <div className="error"><div className="card">{error}</div></div> : <>
       <div className="top"><div><h1>ॐ ShivYatra</h1><small>Somnath · first playable milestone</small></div><div className="card">{mode === 'drive' ? '🚗 Driving' : '🚶 Walking'}</div></div>
-      <div className="notice">OSM survey lines: roads aur temple outlines · baaki scene placeholder hai<br />© OpenStreetMap contributors (ODbL)</div>
+      <div className="notice">Somnath-inspired original model · exact replica nahi<br />Map outlines © OpenStreetMap contributors (ODbL)</div>
       <div className="mini-map card" aria-label="Somnath map survey preview">
         <strong>Somnath map</strong>
         <svg viewBox="-180 -140 360 360" role="img" aria-label="OpenStreetMap paths, temple outline and player position">
