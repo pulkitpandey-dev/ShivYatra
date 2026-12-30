@@ -3,9 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import somnathMap from '@/data/somnath-osm.json';
+import { buyItem, freshProgress, LABELS, parseProgress, PRICES, SAVE_KEY, useItem, type Item } from '@/lib/progress';
 
 type Mode = 'walk' | 'drive';
 const ROAD_END = 220;
+const POSITION_KEY = 'shivyatra-somnath-position-v1';
+function safeSave(key: string, value: string) { try { localStorage.setItem(key, value); } catch { /* Gameplay remains available when storage is blocked. */ } }
 
 function box(scene: THREE.Scene, size: [number, number, number], color: number, x: number, y: number, z: number) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshStandardMaterial({ color, roughness: 0.92 }));
@@ -21,13 +24,24 @@ export default function Game() {
   const [distance, setDistance] = useState(0);
   const [message, setMessage] = useState('Somnath area ka initial 3D prototype. Mandir ki taraf chaliye.');
   const [error, setError] = useState('');
-  const [footwearStored, setFootwearStored] = useState(false);
-  const [gadgetsStored, setGadgetsStored] = useState(false);
-  const [darshanComplete, setDarshanComplete] = useState(false);
+  const [progress, setProgress] = useState(freshProgress);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => { try { setProgress(parseProgress(localStorage.getItem(SAVE_KEY))); } catch { setProgress(freshProgress()); } setHydrated(true); }, []);
+  useEffect(() => { if (hydrated) safeSave(SAVE_KEY, JSON.stringify(progress)); }, [hydrated, progress]);
 
   useEffect(() => {
     const mount = host.current;
     if (!mount) return;
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(POSITION_KEY) ?? 'null');
+      if (saved && typeof saved === 'object') {
+        const point = saved as { x?: unknown; z?: unknown };
+        if (typeof point.x === 'number' && Number.isFinite(point.x) && typeof point.z === 'number' && Number.isFinite(point.z)) {
+          position.current = { x: Math.max(-75, Math.min(75, point.x)), z: Math.max(-65, Math.min(ROAD_END, point.z)) };
+        }
+      }
+    } catch { /* A damaged checkpoint starts at the default spawn. */ }
     let renderer: THREE.WebGLRenderer;
     try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
     catch { setError('Is browser mein WebGL available nahi hai. Hardware acceleration enabled browser mein game kholen.'); return; }
@@ -75,6 +89,8 @@ export default function Game() {
     // Generic service markers near the placeholder entrance, not surveyed positions.
     box(scene, [3.5, 2.5, 2.5], 0x887450, -1, 1.25, -16);
     box(scene, [3.5, 2.5, 2.5], 0x746b5b, 4, 1.25, -16);
+    box(scene, [7, 3, 4], 0xa87643, 10, 1.5, 25);
+    box(scene, [8, 0.5, 5], 0xe2bd75, 10, 3.3, 25);
     for (let x of [-18, -2]) for (let z of [-43, -27]) box(scene, [1.2, 6, 1.2], 0x9e805b, x, 5, z);
     for (let i = 0; i < 48; i++) {
       const x = (Math.sin(i * 19.7) * 0.5 + 0.5) * 150 - 65;
@@ -92,7 +108,7 @@ export default function Game() {
     const roof = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.8, 2.5), new THREE.MeshStandardMaterial({ color: 0x173e4d })); roof.position.set(0, 2, -0.2); car.add(roof);
     for (const x of [-1.5, 1.5]) for (const z of [-1.5, 1.5]) { const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.4, 10), new THREE.MeshStandardMaterial({ color: 0x222222 })); wheel.rotation.z = Math.PI / 2; wheel.position.set(x, 0.65, z); car.add(wheel); } scene.add(car);
 
-    let frame = 0; let last = performance.now(); let lastHud = 0;
+    let frame = 0; let last = performance.now(); let lastHud = 0; let lastSave = 0;
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
       const dt = Math.min((now - last) / 1000, 0.05); last = now;
@@ -109,13 +125,14 @@ export default function Game() {
       camera.lookAt(p.x, 2.5, p.z - 8);
       renderer.render(scene, camera);
       if (now - lastHud > 300) { lastHud = now; setDistance(Math.round(Math.max(0, p.z + 24))); }
+      if (now - lastSave > 1000) { lastSave = now; safeSave(POSITION_KEY, JSON.stringify(p)); }
     };
     frame = requestAnimationFrame(tick);
     const resize = () => { if (!mount) return; camera.aspect = mount.clientWidth / mount.clientHeight; camera.updateProjectionMatrix(); renderer.setSize(mount.clientWidth, mount.clientHeight); };
     const keyDown = (event: KeyboardEvent) => { if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(event.key)) event.preventDefault(); input.current.add(event.key.length === 1 ? event.key.toLowerCase() : event.key); };
     const keyUp = (event: KeyboardEvent) => input.current.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key);
     window.addEventListener('resize', resize); window.addEventListener('keydown', keyDown); window.addEventListener('keyup', keyUp);
-    return () => { cancelAnimationFrame(frame); window.removeEventListener('resize', resize); window.removeEventListener('keydown', keyDown); window.removeEventListener('keyup', keyUp); renderer.dispose(); mount.removeChild(renderer.domElement); scene.traverse((object) => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); const materials = Array.isArray(object.material) ? object.material : [object.material]; materials.forEach(material => material.dispose()); } }); };
+    return () => { safeSave(POSITION_KEY, JSON.stringify(position.current)); cancelAnimationFrame(frame); window.removeEventListener('resize', resize); window.removeEventListener('keydown', keyDown); window.removeEventListener('keyup', keyUp); renderer.dispose(); mount.removeChild(renderer.domElement); scene.traverse((object) => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); const materials = Array.isArray(object.material) ? object.material : [object.material]; materials.forEach(material => material.dispose()); } }); };
   }, []);
 
   const toggleMode = () => {
@@ -128,15 +145,35 @@ export default function Game() {
   const interact = () => {
     const p = position.current;
     if (Math.hypot(p.x + 10, p.z + 22) < 14 && mode === 'walk') {
-      if (!footwearStored || !gadgetsStored) setMessage('Somnath Trust ke niyam: footwear shoe house mein aur electronic gadgets cloak room mein jama karein. Dono seva free hain.');
-      else { setDarshanComplete(true); setMessage('Darshan complete. Mandir model aur entrance position abhi placeholder hain.'); }
+      if (!progress.footwearStored || !progress.gadgetsStored) setMessage('Somnath Trust ke niyam: footwear shoe house mein aur electronic gadgets cloak room mein jama karein. Dono seva free hain.');
+      else { setProgress(previous => ({ ...previous, visited: { ...previous.visited, somnath: true } })); setMessage('Darshan complete. Mandir model aur entrance position abhi placeholder hain.'); }
     }
     else setMessage('Darshan ke liye walking mode mein mandir ke entrance tak jaiye.');
   };
   const storeItem = (kind: 'footwear' | 'gadgets') => {
     if (mode !== 'walk' || Math.hypot(position.current.x + 10, position.current.z + 22) >= 20) { setMessage('Pehle paidal mandir ke entrance ke paas jaiye.'); return; }
-    if (kind === 'footwear') { setFootwearStored(true); setMessage('Footwear free shoe house mein jama ho gaya.'); }
-    else { setGadgetsStored(true); setMessage('Electronic gadgets free cloak room mein jama ho gaye.'); }
+    if (kind === 'footwear') { setProgress(previous => ({ ...previous, footwearStored: true })); setMessage('Footwear free shoe house mein jama ho gaya.'); }
+    else { setProgress(previous => ({ ...previous, gadgetsStored: true })); setMessage('Electronic gadgets free cloak room mein jama ho gaye.'); }
+  };
+  const buy = (item: Item) => {
+    if (mode !== 'walk' || Math.hypot(position.current.x - 10, position.current.z - 25) > 18) { setMessage('Kharidari ke liye paidal dukaan ke paas jaiye.'); return; }
+    const next = buyItem(progress, item);
+    if (!next) { setMessage('Virtual coins kam hain.'); return; }
+    setProgress(next); setMessage(`${LABELS[item]} kharida. Ye sirf game currency hai; koi real payment nahi.`);
+  };
+  const useFood = () => {
+    const next = useItem(progress, 'food');
+    if (!next) { setMessage('Inventory mein khana nahi hai.'); return; }
+    setProgress(next); setMessage('Khana use kiya.');
+  };
+  const offer = () => {
+    if (mode !== 'walk' || Math.hypot(position.current.x + 10, position.current.z + 22) >= 14 || !progress.visited.somnath) { setMessage('Pehle darshan point tak pahunchkar darshan karein.'); return; }
+    if (progress.offered.somnath) { setMessage('Aap pehle hi arpan kar chuke hain.'); return; }
+    const item: Item = progress.inventory.offering ? 'offering' : 'prasad';
+    const next = useItem(progress, item);
+    if (!next) { setMessage('Arpan optional hai. Inventory mein prasad ya chadhawa nahi hai.'); return; }
+    setProgress({ ...next, offered: { ...next.offered, somnath: true } });
+    setMessage(`${LABELS[item]} arpan kiya. Darshan ke liye kharidari zaroori nahi hai.`);
   };
   const touch = (key: string, down: boolean) => { if (down) input.current.add(key); else input.current.delete(key); };
   return <main>
@@ -146,11 +183,16 @@ export default function Game() {
       <div className="notice">OSM survey lines: roads aur temple outlines · baaki scene placeholder hai<br />© OpenStreetMap contributors (ODbL)</div>
       <div className="hud card">
         <h2>Somnath Yatra</h2><p>{message}</p><p>Road progress: {distance} m · WASD / arrow keys</p>
-        <p>Footwear: {footwearStored ? 'jama' : 'pehne hue'} · Gadgets: {gadgetsStored ? 'jama' : 'saath hain'} · Darshan: {darshanComplete ? 'complete' : 'pending'}</p>
+        <p>Footwear: {progress.footwearStored ? 'jama' : 'pehne hue'} · Gadgets: {progress.gadgetsStored ? 'jama' : 'saath hain'} · Darshan: {progress.visited.somnath ? 'complete' : 'pending'}</p>
+        <p>🪙 {progress.coins} · Khana {progress.inventory.food} · Prasad {progress.inventory.prasad} · Chadhawa {progress.inventory.offering}</p>
         <button className="action" onClick={toggleMode}>{mode === 'walk' ? 'Gaadi chalayein' : 'Paidal chalein'}</button>{' '}
         <button className="action" onClick={() => storeItem('footwear')}>Footwear jama</button>{' '}
         <button className="action" onClick={() => storeItem('gadgets')}>Gadgets jama</button>{' '}
         <button className="action" onClick={interact}>Darshan</button>
+        <button className="action" onClick={offer}>Arpan</button>{' '}
+        <button className="action" onClick={useFood}>Khana use</button>
+        <p>Virtual dukaan · koi real payment nahi</p>
+        {(['food', 'prasad', 'offering'] as Item[]).map(item => <button key={item} className="action" onClick={() => buy(item)}>{LABELS[item]} · {PRICES[item]} 🪙</button>)}
       </div>
       <div className="mobile"><span /><button onPointerDown={() => touch('up', true)} onPointerUp={() => touch('up', false)} onPointerCancel={() => touch('up', false)}>↑</button><span /><button onPointerDown={() => touch('left', true)} onPointerUp={() => touch('left', false)} onPointerCancel={() => touch('left', false)}>←</button><button onPointerDown={() => touch('down', true)} onPointerUp={() => touch('down', false)} onPointerCancel={() => touch('down', false)}>↓</button><button onPointerDown={() => touch('right', true)} onPointerUp={() => touch('right', false)} onPointerCancel={() => touch('right', false)}>→</button></div>
     </>}

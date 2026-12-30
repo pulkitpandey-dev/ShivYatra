@@ -16,7 +16,9 @@ Open `http://localhost:3000`. Use WASD or arrow keys to move. On touch screens u
 - Next.js, TypeScript and Three.js foundation
 - Original placeholder 3D scene with a temple, short road, walking and driving
 - Keyboard and touch movement, responsive HUD, WebGL error message
+- Somnath visitor flow with free footwear and gadget storage before darshan
+- Virtual food, prasad and offering purchases; optional arpan and local browser save for inventory and Somnath position
 
 See [PLAN.md](PLAN.md) for the researched map, detailed temple, trek, shops and save system milestones. The previous 2D demo is in `prototype/`.
 
-The first [Somnath map survey](data/SOURCES.md) is now rendered as road, footway, and temple boundary lines in the 3D scene. Its limits and OSM attribution are documented there.
+The first [Somnath map survey](data/SOURCES.md) is now rendered as road, footway, and temple boundary lines in the 3D scene. Its limits and OSM attribution are documented there. The wider game, including verified 3D temple models, full intercity driving routes, Kashi, and Kedarnath trek, is still in development.
