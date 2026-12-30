@@ -31,6 +31,7 @@ export default function RoutesPage() {
         <p>Route preview: {progress}%</p>
         <input aria-label="Route preview progress" type="range" min="0" max="100" value={progress} onChange={event => setProgress(Number(event.target.value))} />
         <p><button className="action" onClick={() => { setSelected(0); setProgress(0); }}>Somnath → Kashi</button>{' '}<button className="action" onClick={() => { setSelected(1); setProgress(0); }}>Kashi → Gaurikund</button></p>
+        <p><Link href={selected === 0 ? '/drive/somnath-kashi' : '/drive/kashi-gaurikund'}>Is mapped route par driving simulation kholen</Link></p>
         <p className="hint">Ye geographic survey hai. Full 3D intercity driving aur current closures/access abhi verify aur implement karne hain. Gaurikund ke baad vehicle route nahi dikhaya gaya.</p>
         <p><Link href="/">Somnath</Link> · <Link href="/kashi">Kashi</Link> · <Link href="/kedarnath">Kedarnath trek</Link></p>
       </div>

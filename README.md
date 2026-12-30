@@ -27,4 +27,4 @@ The Kashi walkable survey is also available at the app's `/kashi` route as a sep
 
 The `/kedarnath` route contains a [Gaurikund to Kedarnath trail survey](data/KEDARNATH_SOURCES.md) with walking, pitthu fast travel, a virtual stall at the start, and a darshan interaction. The OSM trail geometry is mapped; terrain and temple appearance are stylized.
 
-The `/routes` page shows [candidate intercity road routes](data/ROAD_SOURCES.md) and their source limitations. It is a map survey, not yet 3D driving gameplay.
+The `/routes` page shows [candidate intercity road routes](data/ROAD_SOURCES.md) and their source limitations. The `/drive/somnath-kashi` and `/drive/kashi-gaurikund` pages provide 3D driving simulations over the mapped route centrelines, with optional time compression and saved progress. Roadside scenery and road width are procedural approximations.

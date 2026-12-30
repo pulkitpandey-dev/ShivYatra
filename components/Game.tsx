@@ -233,6 +233,7 @@ export default function Game() {
         <p>Virtual dukaan · koi real payment nahi</p>
         {(['food', 'prasad', 'offering'] as Item[]).map(item => <button key={item} className="action" onClick={() => buy(item)}>{LABELS[item]} · {PRICES[item]} 🪙</button>)}
         <p><Link href="/routes">Intercity road map</Link> · <Link href="/kashi">Kashi walkable survey</Link></p>
+        {progress.visited.somnath && <p><Link href="/drive/somnath-kashi">Somnath → Kashi driving simulation shuru karein</Link></p>}
       </div>
       <div className="mobile"><span /><button onPointerDown={() => touch('up', true)} onPointerUp={() => touch('up', false)} onPointerCancel={() => touch('up', false)}>↑</button><span /><button onPointerDown={() => touch('left', true)} onPointerUp={() => touch('left', false)} onPointerCancel={() => touch('left', false)}>←</button><button onPointerDown={() => touch('down', true)} onPointerUp={() => touch('down', false)} onPointerCancel={() => touch('down', false)}>↓</button><button onPointerDown={() => touch('right', true)} onPointerUp={() => touch('right', false)} onPointerCancel={() => touch('right', false)}>→</button></div>
     </>}

@@ -117,6 +117,7 @@ export default function KashiGame() {
         <button className="action" onClick={darshan}>Darshan</button>{' '}<button className="action" onClick={offer}>Arpan</button>
         <VirtualShop available={Math.hypot(point.x + 3, point.z - 12) < 12} />
         <p><Link href="/">Somnath survey</Link> · <Link href="/routes">Road map</Link> · <Link href="/kedarnath">Kedarnath trek survey</Link></p>
+        {visited && <p><Link href="/drive/kashi-gaurikund">Kashi → Gaurikund driving simulation shuru karein</Link></p>}
       </div>
       <div className="mobile"><span /><button onPointerDown={() => touch('up', true)} onPointerUp={() => touch('up', false)} onPointerCancel={() => touch('up', false)}>↑</button><span /><button onPointerDown={() => touch('left', true)} onPointerUp={() => touch('left', false)} onPointerCancel={() => touch('left', false)}>←</button><button onPointerDown={() => touch('down', true)} onPointerUp={() => touch('down', false)} onPointerCancel={() => touch('down', false)}>↓</button><button onPointerDown={() => touch('right', true)} onPointerUp={() => touch('right', false)} onPointerCancel={() => touch('right', false)}>→</button></div>
     </>}

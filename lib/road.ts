@@ -32,3 +32,21 @@ export function nearestDistanceOnPath(points: Point[], point: Point) {
   }
   return best;
 }
+
+export function makeRouteSampler(points: Point[]) {
+  if (points.length < 2) throw new Error('A route needs at least two points');
+  const cumulative = [0];
+  for (let i = 1; i < points.length; i++) cumulative.push(cumulative[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].z - points[i - 1].z));
+  const length = cumulative[cumulative.length - 1];
+  return {
+    length,
+    at(distance: number): Point & { angle: number } {
+      const target = Math.max(0, Math.min(length, distance));
+      let low = 1, high = points.length - 1;
+      while (low < high) { const middle = Math.floor((low + high) / 2); if (cumulative[middle] < target) low = middle + 1; else high = middle; }
+      const a = points[low - 1], b = points[low], span = cumulative[low] - cumulative[low - 1];
+      const t = span ? (target - cumulative[low - 1]) / span : 0;
+      return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, angle: Math.atan2(b.x - a.x, b.z - a.z) };
+    },
+  };
+}
