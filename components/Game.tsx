@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import * as THREE from 'three';
 import somnathMap from '@/data/somnath-osm.json';
 import { addSomnathInspiredTemple } from '@/components/temple';
@@ -231,6 +232,7 @@ export default function Game() {
         <button className="action" onClick={useFood}>Khana use</button>
         <p>Virtual dukaan · koi real payment nahi</p>
         {(['food', 'prasad', 'offering'] as Item[]).map(item => <button key={item} className="action" onClick={() => buy(item)}>{LABELS[item]} · {PRICES[item]} 🪙</button>)}
+        <p><Link href="/kashi">Kashi walkable survey dekhein</Link> · Intercity route abhi development mein hai</p>
       </div>
       <div className="mobile"><span /><button onPointerDown={() => touch('up', true)} onPointerUp={() => touch('up', false)} onPointerCancel={() => touch('up', false)}>↑</button><span /><button onPointerDown={() => touch('left', true)} onPointerUp={() => touch('left', false)} onPointerCancel={() => touch('left', false)}>←</button><button onPointerDown={() => touch('down', true)} onPointerUp={() => touch('down', false)} onPointerCancel={() => touch('down', false)}>↓</button><button onPointerDown={() => touch('right', true)} onPointerUp={() => touch('right', false)} onPointerCancel={() => touch('right', false)}>→</button></div>
     </>}
