@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import map from '@/data/kashi-osm.json';
 import { addBuildingMassing } from '@/components/buildings';
 import { pointInPolygon, worldToMapped } from '@/lib/geometry';
-import { freshProgress, parseProgress, SAVE_KEY } from '@/lib/progress';
+import { freshProgress, parseProgress, SAVE_KEY, useItem } from '@/lib/progress';
+import VirtualShop from '@/components/VirtualShop';
 
 const START = { x: -10, z: 10 };
 const CHECKPOINT = 'shivyatra-kashi-position-v1';
@@ -60,6 +61,8 @@ export default function KashiGame() {
     }
     addBuildingMassing(scene, map.buildings);
     addTemple(scene);
+    const stall = new THREE.Mesh(new THREE.BoxGeometry(5, 2.5, 3), new THREE.MeshStandardMaterial({ color: 0x9a6d43 })); stall.position.set(-3, 1.25, 12); scene.add(stall);
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(6, 0.4, 4), new THREE.MeshStandardMaterial({ color: 0xd99c61 })); canopy.position.set(-3, 2.7, 12); scene.add(canopy);
     const avatar = new THREE.Group();
     const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.7, 2, 4, 8), new THREE.MeshStandardMaterial({ color: 0xb07143 })); body.position.y = 1.8; avatar.add(body);
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.62, 10, 8), new THREE.MeshStandardMaterial({ color: 0xcf9770 })); head.position.y = 3.5; avatar.add(head); scene.add(avatar);
@@ -93,6 +96,16 @@ export default function KashiGame() {
     try { const p = parseProgress(localStorage.getItem(SAVE_KEY)); localStorage.setItem(SAVE_KEY, JSON.stringify({ ...p, visited: { ...p.visited, kashi: true } })); } catch { /* Session progress still works. */ }
     setMessage('Kashi darshan complete. Temple model aur entry route artistic approximations hain.');
   };
+  const offer = () => {
+    if (!visited || !nearEntrance) { setMessage('Pehle darshan karein. Arpan optional hai.'); return; }
+    let p; try { p = parseProgress(localStorage.getItem(SAVE_KEY)); } catch { p = freshProgress(); }
+    if (p.offered.kashi) { setMessage('Arpan pehle hi ho chuka hai.'); return; }
+    const item = p.inventory.offering ? 'offering' : 'prasad';
+    const next = useItem(p, item);
+    if (!next) { setMessage('Inventory mein prasad ya chadhawa nahi hai. Kharidari darshan ke liye zaroori nahi hai.'); return; }
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ ...next, offered: { ...next.offered, kashi: true } })); } catch { /* Session interaction still works. */ }
+    setMessage('Virtual arpan complete.');
+  };
   const touch = (key: string, down: boolean) => { if (down) keys.current.add(key); else keys.current.delete(key); };
   return <main><div className="viewport" ref={mount} />
     {error ? <div className="error"><div className="card">{error}</div></div> : <>
@@ -101,7 +114,9 @@ export default function KashiGame() {
       <div className="hud card"><h2>Kashi Darshan</h2><p>{message}</p><p>Footwear: {shoesStored ? 'jama' : 'pehne hue'} · Gadgets: {gadgetsStored ? 'jama' : 'saath hain'} · Darshan: {visited ? 'complete' : 'pending'}</p>
         <button className="action" onClick={() => nearEntrance ? (setShoesStored(true), setMessage('Footwear jama ho gaya.')) : setMessage('Entrance ke paas jaiye.')}>Footwear jama</button>{' '}
         <button className="action" onClick={() => nearEntrance ? (setGadgetsStored(true), setMessage('Gadgets free locker mein jama ho gaye.')) : setMessage('Entrance ke paas jaiye.')}>Gadgets jama</button>{' '}
-        <button className="action" onClick={darshan}>Darshan</button><p><Link href="/">Somnath survey</Link> · <Link href="/routes">Road map</Link> · <Link href="/kedarnath">Kedarnath trek survey</Link></p>
+        <button className="action" onClick={darshan}>Darshan</button>{' '}<button className="action" onClick={offer}>Arpan</button>
+        <VirtualShop available={Math.hypot(point.x + 3, point.z - 12) < 12} />
+        <p><Link href="/">Somnath survey</Link> · <Link href="/routes">Road map</Link> · <Link href="/kedarnath">Kedarnath trek survey</Link></p>
       </div>
       <div className="mobile"><span /><button onPointerDown={() => touch('up', true)} onPointerUp={() => touch('up', false)} onPointerCancel={() => touch('up', false)}>↑</button><span /><button onPointerDown={() => touch('left', true)} onPointerUp={() => touch('left', false)} onPointerCancel={() => touch('left', false)}>←</button><button onPointerDown={() => touch('down', true)} onPointerUp={() => touch('down', false)} onPointerCancel={() => touch('down', false)}>↓</button><button onPointerDown={() => touch('right', true)} onPointerUp={() => touch('right', false)} onPointerCancel={() => touch('right', false)}>→</button></div>
     </>}

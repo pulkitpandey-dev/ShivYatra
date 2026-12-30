@@ -23,8 +23,8 @@ See [PLAN.md](PLAN.md) for the researched map, detailed temple, trek, shops and 
 
 The first [Somnath map survey](data/SOURCES.md) is rendered as road and footway lines, a mini map, a short drivable approach segment, 60 surrounding building masses with walking collision, and an original Somnath-inspired temple on the mapped building footprint. Its limits and OSM attribution are documented there. The wider game, including verified road access and architectural detail, full intercity driving routes, Kashi, and Kedarnath trek, is still in development.
 
-The Kashi walkable survey is also available at the app's `/kashi` route as a separate location preview. Its [sources and limits](data/KASHI_SOURCES.md) are documented. The link from Somnath is a preview link, not a completed road journey.
+The Kashi walkable survey is also available at the app's `/kashi` route as a separate location preview, with a virtual stall and optional offering. Its [sources and limits](data/KASHI_SOURCES.md) are documented. The link from Somnath is a preview link, not a completed road journey.
 
-The `/kedarnath` route contains a [Gaurikund to Kedarnath trail survey](data/KEDARNATH_SOURCES.md) with walking, pitthu fast travel, and a darshan interaction. The OSM trail geometry is mapped; terrain and temple appearance are stylized.
+The `/kedarnath` route contains a [Gaurikund to Kedarnath trail survey](data/KEDARNATH_SOURCES.md) with walking, pitthu fast travel, a virtual stall at the start, and a darshan interaction. The OSM trail geometry is mapped; terrain and temple appearance are stylized.
 
 The `/routes` page shows [candidate intercity road routes](data/ROAD_SOURCES.md) and their source limitations. It is a map survey, not yet 3D driving gameplay.

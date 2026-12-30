@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import trek from '@/data/kedarnath-trek.json';
 import { lengthOfPath, pointOnPath, type Point } from '@/lib/road';
-import { freshProgress, parseProgress, SAVE_KEY } from '@/lib/progress';
+import { freshProgress, parseProgress, SAVE_KEY, useItem } from '@/lib/progress';
+import VirtualShop from '@/components/VirtualShop';
 
 const ROUTE: Point[] = trek.points.map(([east, north]) => ({ x: east, z: -north }));
 const ROUTE_LENGTH = lengthOfPath(ROUTE);
@@ -61,6 +62,7 @@ export default function KedarnathTrek() {
     scene.add(new THREE.HemisphereLight(0xddeaf0, 0x6a6964, 2.4)); const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(-50, 90, -80); scene.add(sun);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(20000, 20000), new THREE.MeshStandardMaterial({ color: 0x82918a, roughness: 1 })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
     addTrail(scene); addTemple(scene);
+    const stall = new THREE.Mesh(new THREE.BoxGeometry(6, 3, 4), new THREE.MeshStandardMaterial({ color: 0x946e4e })); stall.position.set(7, 1.5, -2); scene.add(stall);
     const rockMaterial = new THREE.MeshStandardMaterial({ color: 0x66777b, roughness: 1 });
     for (let d = 150; d < ROUTE_LENGTH; d += 310) {
       const sample = pointOnPath(ROUTE, d);
@@ -100,6 +102,16 @@ export default function KedarnathTrek() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify({ ...p, visited: { ...p.visited, kedarnath: true } })); } catch { /* Session still works. */ }
     setVisited(true); setMessage('Kedarnath darshan complete. Trail OSM se hai; landscape aur temple model stylized hain.');
   };
+  const offer = () => {
+    if (!visited || progressRef.current < ROUTE_LENGTH - 50) { setMessage('Pehle darshan karein. Arpan optional hai.'); return; }
+    let p; try { p = parseProgress(localStorage.getItem(SAVE_KEY)); } catch { p = freshProgress(); }
+    if (p.offered.kedarnath) { setMessage('Arpan pehle hi ho chuka hai.'); return; }
+    const item = p.inventory.offering ? 'offering' : 'prasad';
+    const next = useItem(p, item);
+    if (!next) { setMessage('Inventory mein prasad ya chadhawa nahi hai. Kharidari darshan ke liye zaroori nahi hai.'); return; }
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ ...next, offered: { ...next.offered, kedarnath: true } })); } catch { /* Session interaction still works. */ }
+    setMessage('Virtual arpan complete.');
+  };
   const touch = (key: string, down: boolean) => { if (down) input.current.add(key); else input.current.delete(key); };
   return <main><div className="viewport" ref={host} />{error ? <div className="error"><div className="card">{error}</div></div> : <>
     <div className="top"><div><h1>ॐ ShivYatra</h1><small>Gaurikund → Kedarnath · trek survey</small></div><div className="card">🥾 Walking</div></div>
@@ -107,7 +119,8 @@ export default function KedarnathTrek() {
     <div className="hud card"><h2>Kedarnath Yatra</h2><p>{message}</p><p>Mapped path: {(progress / 1000).toFixed(1)} / {(ROUTE_LENGTH / 1000).toFixed(1)} km · Virtual coins: {coins}</p><p>Darshan: {visited ? 'complete' : 'pending'}</p>
       <button className="action" onClick={pitthu}>Pitthu fast travel · 100 🪙</button>{' '}
       <button className="action" onClick={() => progressRef.current >= ROUTE_LENGTH - 50 ? (setShoesStored(true), setMessage('Footwear jama ho gaya.')) : setMessage('Mandir tak pahunchne ke baad footwear jama karein.')}>Footwear jama</button>{' '}
-      <button className="action" onClick={darshan}>Darshan</button>
+      <button className="action" onClick={darshan}>Darshan</button>{' '}<button className="action" onClick={offer}>Arpan</button>
+      <VirtualShop available={progress < 100} refreshToken={coins} onChange={next => setCoins(next.coins)} />
       <p><Link href="/kashi">Kashi survey</Link> · <Link href="/routes">Intercity road map</Link></p>
     </div>
     <div className="mobile"><span /><button onPointerDown={() => touch('up', true)} onPointerUp={() => touch('up', false)} onPointerCancel={() => touch('up', false)}>↑</button><span /><button onPointerDown={() => touch('left', true)} onPointerUp={() => touch('left', false)} onPointerCancel={() => touch('left', false)}>←</button><button onPointerDown={() => touch('down', true)} onPointerUp={() => touch('down', false)} onPointerCancel={() => touch('down', false)}>↓</button><button onPointerDown={() => touch('right', true)} onPointerUp={() => touch('right', false)} onPointerCancel={() => touch('right', false)}>→</button></div>
