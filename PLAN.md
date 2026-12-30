@@ -33,4 +33,8 @@ Build a 3D pilgrimage game for desktop and mobile browsers, starting with Somnat
 - Temple entry respects footwear rules. Virtual purchases update currency and inventory and persist after refresh.
 - The complete game loads without blank screens or crashes on target desktop and mobile browsers. Measure loading time, frame rate, and memory usage.
 
-The current 2D canvas prototype is a concept demo. The realistic game requires a separate 3D implementation.
+## Current status
+
+The Next.js/Three.js build now covers all three locations, both full candidate road centrelines as drivable simulations, the mapped Gaurikund trek, pitthu fast travel, virtual shops, local saves, and temple interactions. The 2D canvas demo remains in `prototype/`.
+
+This satisfies the functional prototype of build steps 1–4. The map verification and production quality requirements in step 5 and the acceptance checks remain open: public access and parking validation, current route and trek verification, reference checked architecture and terrain, camera and quality controls, device performance measurements, and full journey testing on representative desktop and mobile devices. See `README.md` and the source notes in `data/` for precise limits.

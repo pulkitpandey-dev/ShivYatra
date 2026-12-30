@@ -16,6 +16,15 @@ function routePoints(coordinates: number[][]): Point[] {
   return coordinates.map(([lon, lat]) => ({ x: (lon - lon0) * lonScale, z: -(lat - lat0) * latScale }));
 }
 
+const ROUTES = {
+  'somnath-kashi': routePoints(somnathKashi.points),
+  'kashi-gaurikund': routePoints(kashiGaurikund.points),
+};
+const SAMPLERS = {
+  'somnath-kashi': makeRouteSampler(ROUTES['somnath-kashi']),
+  'kashi-gaurikund': makeRouteSampler(ROUTES['kashi-gaurikund']),
+};
+
 function addRoad(scene: THREE.Scene, points: Point[]) {
   const vertices: number[] = [], indices: number[] = [];
   for (let i = 0; i < points.length; i++) {
@@ -30,16 +39,14 @@ function addRoad(scene: THREE.Scene, points: Point[]) {
 }
 
 export default function DriveJourney({ leg }: { leg: Leg }) {
-  const source = SOURCES[leg], route = useRef(routePoints(source.points));
-  const sampler = useRef(makeRouteSampler(route.current));
-  const length = useRef(sampler.current.length);
+  const source = SOURCES[leg], route = ROUTES[leg], sampler = SAMPLERS[leg], length = sampler.length;
   const host = useRef<HTMLDivElement>(null), keys = useRef(new Set<string>()), travelled = useRef(0), lateral = useRef(0), speedRef = useRef<number>(20);
   const [distance, setDistance] = useState(0), [speed, setSpeed] = useState(20), [error, setError] = useState('');
   const [message, setMessage] = useState('Road route line follow karein. Up/Down se chalayein; Left/Right se lane ke andar steer karein.');
   const saveKey = `shivyatra-drive-${leg}-v1`;
 
   useEffect(() => {
-    try { const stored = Number(localStorage.getItem(saveKey)); if (Number.isFinite(stored)) { travelled.current = Math.max(0, Math.min(length.current, stored)); setDistance(travelled.current); } } catch { /* Start at origin. */ }
+    try { const stored = Number(localStorage.getItem(saveKey)); if (Number.isFinite(stored)) { travelled.current = Math.max(0, Math.min(length, stored)); setDistance(travelled.current); } } catch { /* Start at origin. */ }
     const mount = host.current; if (!mount) return;
     let renderer: THREE.WebGLRenderer;
     try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch { setError('WebGL available nahi hai. Hardware acceleration enabled browser try karein.'); return; }
@@ -48,7 +55,7 @@ export default function DriveJourney({ leg }: { leg: Leg }) {
     const camera = new THREE.PerspectiveCamera(64, mount.clientWidth / mount.clientHeight, 0.1, 600);
     scene.add(new THREE.HemisphereLight(0xe6eff0, 0x889481, 2.5)); const sun = new THREE.DirectionalLight(0xffe6b6, 2); sun.position.set(-60, 90, -50); scene.add(sun);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000), new THREE.MeshStandardMaterial({ color: 0x829b75, roughness: 1 })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
-    addRoad(scene, route.current);
+    addRoad(scene, route);
     const car = new THREE.Group(); const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 4.6), new THREE.MeshStandardMaterial({ color: 0x215c75 })); body.position.y = 1.1; car.add(body);
     const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.8, 2.4), new THREE.MeshStandardMaterial({ color: 0x234151 })); cabin.position.set(0, 2, -0.2); car.add(cabin);
     for (const x of [-1.3, 1.3]) for (const z of [-1.4, 1.4]) { const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.3, 10), new THREE.MeshStandardMaterial({ color: 0x222222 })); wheel.rotation.z = Math.PI / 2; wheel.position.set(x, 0.65, z); car.add(wheel); } scene.add(car);
@@ -60,12 +67,12 @@ export default function DriveJourney({ leg }: { leg: Leg }) {
       frame = requestAnimationFrame(tick); const dt = Math.min((now - last) / 1000, 0.05); last = now;
       const forward = Number(keys.current.has('w') || keys.current.has('ArrowUp') || keys.current.has('up')) - Number(keys.current.has('s') || keys.current.has('ArrowDown') || keys.current.has('down'));
       const steer = Number(keys.current.has('d') || keys.current.has('ArrowRight') || keys.current.has('right')) - Number(keys.current.has('a') || keys.current.has('ArrowLeft') || keys.current.has('left'));
-      travelled.current = Math.max(0, Math.min(length.current, travelled.current + forward * 22 * speedRef.current * dt));
+      travelled.current = Math.max(0, Math.min(length, travelled.current + forward * 22 * speedRef.current * dt));
       lateral.current = Math.max(-2.2, Math.min(2.2, lateral.current + steer * 2.8 * dt));
-      const p = sampler.current.at(travelled.current); car.position.set(p.x + Math.cos(p.angle) * lateral.current, 0, p.z - Math.sin(p.angle) * lateral.current); car.rotation.y = p.angle;
+      const p = sampler.at(travelled.current); car.position.set(p.x + Math.cos(p.angle) * lateral.current, 0, p.z - Math.sin(p.angle) * lateral.current); car.rotation.y = p.angle;
       camera.position.lerp(new THREE.Vector3(car.position.x - Math.sin(p.angle) * 15 + 5, 8, car.position.z - Math.cos(p.angle) * 15), Math.min(dt * 5, 1)); camera.lookAt(car.position.x + Math.sin(p.angle) * 8, 2, car.position.z + Math.cos(p.angle) * 8);
       ground.position.set(p.x, 0, p.z);
-      for (let i = 0; i < roadside.length; i++) { const ahead = sampler.current.at(travelled.current + (i - 4) * 35); const side = i % 2 ? -1 : 1; roadside[i].position.set(ahead.x + side * Math.cos(ahead.angle) * 18, 4.5, ahead.z - side * Math.sin(ahead.angle) * 18); }
+      for (let i = 0; i < roadside.length; i++) { const ahead = sampler.at(travelled.current + (i - 4) * 35); const side = i % 2 ? -1 : 1; roadside[i].position.set(ahead.x + side * Math.cos(ahead.angle) * 18, 4.5, ahead.z - side * Math.sin(ahead.angle) * 18); }
       renderer.render(scene, camera);
       if (now - lastUi > 300) { lastUi = now; setDistance(travelled.current); }
       if (now - lastSave > 1500) { lastSave = now; try { localStorage.setItem(saveKey, String(travelled.current)); } catch { /* Keep driving. */ } }
@@ -80,11 +87,11 @@ export default function DriveJourney({ leg }: { leg: Leg }) {
 
   const chooseSpeed = (next: number) => { speedRef.current = next; setSpeed(next); setMessage(next === 1 ? 'Real time drive mode.' : `Game time ${next}× mode. Route geometry wahi rahegi.`); };
   const touch = (key: string, down: boolean) => { if (down) keys.current.add(key); else keys.current.delete(key); };
-  const complete = distance >= length.current - 100;
+  const complete = distance >= length - 100;
   return <main><div className="viewport" ref={host} />{error ? <div className="error"><div className="card">{error}</div></div> : <>
     <div className="top"><div><h1>ॐ ShivYatra</h1><small>{source.origin} → {source.destination} · route drive</small></div><div className="card">🚗 {speed}× time</div></div>
     <div className="notice">OSRM/OSM centreline · road width, landscape and vehicle access unverified<br />© OpenStreetMap contributors (ODbL)</div>
-    <div className="hud card"><h2>{source.origin} → {source.destination}</h2><p>{message}</p><p>{(distance / length.current * source.distanceMeters / 1000).toFixed(1)} / {(source.distanceMeters / 1000).toFixed(0)} km · progress {Math.round(distance / length.current * 100)}%</p>
+    <div className="hud card"><h2>{source.origin} → {source.destination}</h2><p>{message}</p><p>{(distance / length * source.distanceMeters / 1000).toFixed(1)} / {(source.distanceMeters / 1000).toFixed(0)} km · progress {Math.round(distance / length * 100)}%</p>
       <p>{SPEEDS.map(value => <button className="action" key={value} onClick={() => chooseSpeed(value)}>{value}×</button>)}</p>
       <p>{complete ? <Link href={leg === 'somnath-kashi' ? '/kashi' : '/kedarnath'}>Destination reached · yatra continue karein</Link> : 'Up/W se drive; Down/S se reverse. Route endpoint par next location khulegi.'}</p>
       <p><Link href="/routes">Road map</Link> · <Link href="/">Somnath</Link></p>
