@@ -4,11 +4,15 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import somnathMap from '@/data/somnath-osm.json';
 import { addSomnathInspiredTemple } from '@/components/temple';
+import { lengthOfPath, nearestDistanceOnPath, pointOnPath, type Point } from '@/lib/road';
 import { buyItem, freshProgress, LABELS, parseProgress, PRICES, SAVE_KEY, useItem, type Item } from '@/lib/progress';
 
 type Mode = 'walk' | 'drive';
-const ROAD_END = 220;
-const POSITION_KEY = 'shivyatra-somnath-position-v1';
+const mappedRoad = somnathMap.roads.find(road => road.osmWay === 120383225);
+if (!mappedRoad) throw new Error('Somnath approach road is missing from map data');
+const APPROACH_ROAD: Point[] = mappedRoad.points.slice(15, 22).map(([east, south]) => ({ x: -10 + east * 0.45, z: -34 + south * 0.45 }));
+const ROAD_LENGTH = lengthOfPath(APPROACH_ROAD);
+const POSITION_KEY = 'shivyatra-somnath-checkpoint-v2';
 function safeSave(key: string, value: string) { try { localStorage.setItem(key, value); } catch { /* Gameplay remains available when storage is blocked. */ } }
 
 function box(scene: THREE.Scene, size: [number, number, number], color: number, x: number, y: number, z: number) {
@@ -19,12 +23,13 @@ function box(scene: THREE.Scene, size: [number, number, number], color: number, 
 export default function Game() {
   const host = useRef<HTMLDivElement>(null);
   const input = useRef(new Set<string>());
-  const modeRef = useRef<Mode>('walk');
-  const position = useRef({ x: 0, z: 36 });
-  const [mode, setMode] = useState<Mode>('walk');
+  const modeRef = useRef<Mode>('drive');
+  const roadProgress = useRef(0);
+  const position = useRef<Point>(pointOnPath(APPROACH_ROAD, 0));
+  const [mode, setMode] = useState<Mode>('drive');
   const [distance, setDistance] = useState(0);
-  const [mapPoint, setMapPoint] = useState({ east: 22, south: 156 });
-  const [message, setMessage] = useState('Somnath area ka initial 3D prototype. Mandir ki taraf chaliye.');
+  const [mapPoint, setMapPoint] = useState({ east: 109.3, south: -430.4 });
+  const [message, setMessage] = useState('Mapped approach road par drive karke mandir ke paas jaiye, phir paidal chalein.');
   const [error, setError] = useState('');
   const [progress, setProgress] = useState(freshProgress);
   const [hydrated, setHydrated] = useState(false);
@@ -38,9 +43,11 @@ export default function Game() {
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(POSITION_KEY) ?? 'null');
       if (saved && typeof saved === 'object') {
-        const point = saved as { x?: unknown; z?: unknown };
+        const point = saved as { x?: unknown; z?: unknown; mode?: unknown; roadProgress?: unknown };
         if (typeof point.x === 'number' && Number.isFinite(point.x) && typeof point.z === 'number' && Number.isFinite(point.z)) {
-          position.current = { x: Math.max(-75, Math.min(75, point.x)), z: Math.max(-65, Math.min(ROAD_END, point.z)) };
+          position.current = { x: Math.max(-100, Math.min(110, point.x)), z: Math.max(-250, Math.min(140, point.z)) };
+          if (point.mode === 'walk') { modeRef.current = 'walk'; setMode('walk'); }
+          if (typeof point.roadProgress === 'number' && Number.isFinite(point.roadProgress)) roadProgress.current = Math.max(0, Math.min(ROAD_LENGTH, point.roadProgress));
         }
       }
     } catch { /* A damaged checkpoint starts at the default spawn. */ }
@@ -57,10 +64,10 @@ export default function Game() {
     scene.add(new THREE.HemisphereLight(0xd9f3ff, 0x8c7252, 2.2));
     const sun = new THREE.DirectionalLight(0xffdfab, 2.4); sun.position.set(-35, 75, -60); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); scene.add(sun);
 
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 560), new THREE.MeshStandardMaterial({ color: 0xbba77e, roughness: 1 }));
-    ground.rotation.x = -Math.PI / 2; ground.position.z = 65; ground.receiveShadow = true; scene.add(ground);
-    const sea = new THREE.Mesh(new THREE.PlaneGeometry(120, 560), new THREE.MeshStandardMaterial({ color: 0x4e91aa, roughness: 0.65 }));
-    sea.rotation.x = -Math.PI / 2; sea.position.set(-145, 0.02, 65); scene.add(sea);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(500, 700), new THREE.MeshStandardMaterial({ color: 0xbba77e, roughness: 1 }));
+    ground.rotation.x = -Math.PI / 2; ground.position.z = -105; ground.receiveShadow = true; scene.add(ground);
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(120, 700), new THREE.MeshStandardMaterial({ color: 0x4e91aa, roughness: 0.65 }));
+    sea.rotation.x = -Math.PI / 2; sea.position.set(-190, 0.02, -105); scene.add(sea);
     // Survey overlay: OSM coordinates are metres east/south of the mapped temple centre.
     // Keep separate from the fictional drivable strip until road access is verified.
     const mappedLine = (points: number[][], color: number, height: number) => {
@@ -72,14 +79,22 @@ export default function Game() {
     somnathMap.roads.forEach(road => mappedLine(road.points, road.type === 'footway' || road.type === 'pedestrian' ? 0xf5deaa : 0x75888b, 0.14));
     if (somnathMap.temple) mappedLine(somnathMap.temple.outline, 0xffcc74, 0.2);
     if (somnathMap.templeBuilding) mappedLine(somnathMap.templeBuilding.outline, 0xffe8a8, 0.24);
-    box(scene, [12, 0.1, 265], 0x545755, 22, 0.08, 91);
-    for (let z = -22; z < ROAD_END; z += 12) box(scene, [0.25, 0.03, 5], 0xe7d6a5, 22, 0.15, z);
-    for (let side of [-1, 1]) {
-      for (let z = -18; z < ROAD_END; z += 25) {
-        box(scene, [0.6, 2.4, 0.6], 0x5d5143, 22 + side * 9, 1.2, z);
-        box(scene, [1.2, 0.45, 0.9], 0xf6d38a, 22 + side * 9, 2.5, z);
-      }
+    for (let i = 1; i < APPROACH_ROAD.length; i++) {
+      const a = APPROACH_ROAD[i - 1], b = APPROACH_ROAD[i];
+      const span = Math.hypot(b.x - a.x, b.z - a.z), angle = Math.atan2(b.x - a.x, b.z - a.z);
+      const shoulder = box(scene, [10, 0.08, span + 0.4], 0x9d947d, (a.x + b.x) / 2, 0.08, (a.z + b.z) / 2);
+      shoulder.rotation.y = angle;
+      const road = box(scene, [7, 0.09, span + 0.35], 0x555a59, (a.x + b.x) / 2, 0.16, (a.z + b.z) / 2);
+      road.rotation.y = angle;
     }
+    for (let d = 5; d < ROAD_LENGTH; d += 9) {
+      const point = pointOnPath(APPROACH_ROAD, d);
+      const marker = box(scene, [0.18, 0.025, 3], 0xe7d6a5, point.x, 0.22, point.z);
+      marker.rotation.y = point.angle;
+    }
+    // Parking and pedestrian connection are gameplay approximations, not surveyed facilities.
+    const parking = pointOnPath(APPROACH_ROAD, ROAD_LENGTH);
+    box(scene, [12, 0.1, 10], 0x827e70, parking.x, 0.1, parking.z);
 
     addSomnathInspiredTemple(scene, somnathMap.templeBuilding.outline);
     // Generic service markers near the placeholder entrance, not surveyed positions.
@@ -88,9 +103,9 @@ export default function Game() {
     box(scene, [7, 3, 4], 0xa87643, 10, 1.5, 25);
     box(scene, [8, 0.5, 5], 0xe2bd75, 10, 3.3, 25);
     for (let i = 0; i < 48; i++) {
-      const x = (Math.sin(i * 19.7) * 0.5 + 0.5) * 150 - 65;
-      const z = (Math.cos(i * 37.1) * 0.5 + 0.5) * 260 - 20;
-      if (Math.abs(x - 22) < 19 || (x > -35 && x < 9 && z < -12 && z > -58)) continue;
+      const x = (Math.sin(i * 19.7) * 0.5 + 0.5) * 180 - 75;
+      const z = (Math.cos(i * 37.1) * 0.5 + 0.5) * 360 - 240;
+      if (nearestDistanceOnPath(APPROACH_ROAD, { x, z }).separation < 10 || (x > -38 && x < 10 && z < -12 && z > -58)) continue;
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 3, 6), new THREE.MeshStandardMaterial({ color: 0x614d36 })); trunk.position.set(x, 1.5, z); scene.add(trunk);
       const crown = new THREE.Mesh(new THREE.ConeGeometry(2.1, 7, 7), new THREE.MeshStandardMaterial({ color: 0x47784b })); crown.position.set(x, 5.6, z); scene.add(crown);
     }
@@ -110,32 +125,46 @@ export default function Game() {
       const pressed = input.current, p = position.current, driving = modeRef.current === 'drive';
       const forward = Number(pressed.has('ArrowUp') || pressed.has('w') || pressed.has('up')) - Number(pressed.has('ArrowDown') || pressed.has('s') || pressed.has('down'));
       const strafe = Number(pressed.has('ArrowRight') || pressed.has('d') || pressed.has('right')) - Number(pressed.has('ArrowLeft') || pressed.has('a') || pressed.has('left'));
-      const length = Math.hypot(forward, strafe) || 1, speed = driving ? 24 : 7;
-      p.x = Math.max(driving ? 17 : -75, Math.min(driving ? 27 : 75, p.x + strafe / length * speed * dt));
-      p.z = Math.max(driving ? -24 : -65, Math.min(ROAD_END, p.z - forward / length * speed * dt));
+      let angle = 0;
+      if (driving) {
+        roadProgress.current = Math.max(0, Math.min(ROAD_LENGTH, roadProgress.current + forward * 12 * dt));
+        const sample = pointOnPath(APPROACH_ROAD, roadProgress.current);
+        p.x = sample.x; p.z = sample.z; angle = sample.angle;
+      } else {
+        const length = Math.hypot(forward, strafe) || 1;
+        const nextX = Math.max(-100, Math.min(110, p.x + strafe / length * 7 * dt));
+        const nextZ = Math.max(-250, Math.min(140, p.z + forward / length * 7 * dt));
+        if (!(nextX > -33 && nextX < 0 && nextZ > -56 && nextZ < -35)) { p.x = nextX; p.z = nextZ; }
+      }
       avatar.visible = !driving; car.visible = driving;
       const actor = driving ? car : avatar; actor.position.set(p.x, 0, p.z);
-      if (forward || strafe) actor.rotation.y = Math.atan2(-strafe, -forward);
-      camera.position.lerp(new THREE.Vector3(p.x + (driving ? 12 : 9), driving ? 10 : 8, p.z + (driving ? 19 : 14)), Math.min(dt * 5, 1));
-      camera.lookAt(p.x, 2.5, p.z - 8);
+      if (driving) actor.rotation.y = angle;
+      else if (forward || strafe) actor.rotation.y = Math.atan2(strafe, forward);
+      const cameraX = driving ? p.x - Math.sin(angle) * 17 + 5 : p.x + 8;
+      const cameraZ = driving ? p.z - Math.cos(angle) * 17 : p.z - 14;
+      camera.position.lerp(new THREE.Vector3(cameraX, driving ? 9 : 8, cameraZ), Math.min(dt * 5, 1));
+      camera.lookAt(driving ? p.x + Math.sin(angle) * 8 : p.x, 2.5, driving ? p.z + Math.cos(angle) * 8 : p.z + 8);
       renderer.render(scene, camera);
-      if (now - lastHud > 300) { lastHud = now; setDistance(Math.round(Math.max(0, p.z + 24))); setMapPoint({ east: (p.x + 10) / 0.45, south: (p.z + 34) / 0.45 }); }
-      if (now - lastSave > 1000) { lastSave = now; safeSave(POSITION_KEY, JSON.stringify(p)); }
+      if (now - lastHud > 300) { lastHud = now; setDistance(Math.round(roadProgress.current / 0.45)); setMapPoint({ east: (p.x + 10) / 0.45, south: (p.z + 34) / 0.45 }); }
+      if (now - lastSave > 1000) { lastSave = now; safeSave(POSITION_KEY, JSON.stringify({ ...p, mode: modeRef.current, roadProgress: roadProgress.current })); }
     };
     frame = requestAnimationFrame(tick);
     const resize = () => { if (!mount) return; camera.aspect = mount.clientWidth / mount.clientHeight; camera.updateProjectionMatrix(); renderer.setSize(mount.clientWidth, mount.clientHeight); };
     const keyDown = (event: KeyboardEvent) => { if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(event.key)) event.preventDefault(); input.current.add(event.key.length === 1 ? event.key.toLowerCase() : event.key); };
     const keyUp = (event: KeyboardEvent) => input.current.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key);
     window.addEventListener('resize', resize); window.addEventListener('keydown', keyDown); window.addEventListener('keyup', keyUp);
-    return () => { safeSave(POSITION_KEY, JSON.stringify(position.current)); cancelAnimationFrame(frame); window.removeEventListener('resize', resize); window.removeEventListener('keydown', keyDown); window.removeEventListener('keyup', keyUp); renderer.dispose(); mount.removeChild(renderer.domElement); scene.traverse((object) => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); const materials = Array.isArray(object.material) ? object.material : [object.material]; materials.forEach(material => material.dispose()); } }); };
+    return () => { safeSave(POSITION_KEY, JSON.stringify({ ...position.current, mode: modeRef.current, roadProgress: roadProgress.current })); cancelAnimationFrame(frame); window.removeEventListener('resize', resize); window.removeEventListener('keydown', keyDown); window.removeEventListener('keyup', keyUp); renderer.dispose(); mount.removeChild(renderer.domElement); scene.traverse((object) => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); const materials = Array.isArray(object.material) ? object.material : [object.material]; materials.forEach(material => material.dispose()); } }); };
   }, []);
 
   const toggleMode = () => {
     const next = modeRef.current === 'walk' ? 'drive' : 'walk';
-    if (next === 'drive' && position.current.z < -20) { setMessage('Mandir ke paas gaadi nahi ja sakti. Road par laut kar drive karein.'); return; }
+    if (next === 'drive') {
+      const nearest = nearestDistanceOnPath(APPROACH_ROAD, position.current);
+      if (nearest.separation > 8) { setMessage('Gaadi par lautne ke liye mapped approach road ke paas jaiye.'); return; }
+      roadProgress.current = nearest.distance;
+    }
     modeRef.current = next; setMode(next);
-    if (next === 'drive') position.current.x = 22;
-    setMessage(next === 'drive' ? 'Driving demo: road par aage badhein. Real map data abhi jodna hai.' : 'Walking mode: mandir ke paas ja sakte hain.');
+    setMessage(next === 'drive' ? 'Mapped road geometry par drive karein. Ground access rules abhi independently verified nahi hain.' : 'Parking point se paidal mandir ki taraf jaiye.');
   };
   const interact = () => {
     const p = position.current;
@@ -175,10 +204,10 @@ export default function Game() {
     <div className="viewport" ref={host} />
     {error ? <div className="error"><div className="card">{error}</div></div> : <>
       <div className="top"><div><h1>ॐ ShivYatra</h1><small>Somnath · first playable milestone</small></div><div className="card">{mode === 'drive' ? '🚗 Driving' : '🚶 Walking'}</div></div>
-      <div className="notice">Somnath-inspired original model · exact replica nahi<br />Map outlines © OpenStreetMap contributors (ODbL)</div>
+      <div className="notice">Mapped road geometry aur Somnath-inspired model · driving access aur architecture exact nahi<br />© OpenStreetMap contributors (ODbL)</div>
       <div className="mini-map card" aria-label="Somnath map survey preview">
         <strong>Somnath map</strong>
-        <svg viewBox="-180 -140 360 360" role="img" aria-label="OpenStreetMap paths, temple outline and player position">
+        <svg viewBox={`${mapPoint.east - 180} ${mapPoint.south - 180} 360 360`} role="img" aria-label="OpenStreetMap paths, temple outline and player position">
           {somnathMap.roads.map(road => <polyline key={road.osmWay} points={road.points.map(point => point.join(',')).join(' ')} fill="none" stroke={road.type === 'footway' || road.type === 'pedestrian' ? '#e9cd97' : '#849da2'} strokeWidth={road.type === 'footway' ? 2 : 3} />)}
           <polygon points={somnathMap.temple.outline.map(point => point.join(',')).join(' ')} fill="#e5b56e33" stroke="#e5b56e" strokeWidth="2" />
           <circle cx={mapPoint.east} cy={mapPoint.south} r="7" fill="#ff685c" stroke="white" strokeWidth="2" />
@@ -186,7 +215,7 @@ export default function Game() {
         <small>Survey lines; access unverified</small>
       </div>
       <div className="hud card">
-        <h2>Somnath Yatra</h2><p>{message}</p><p>Road progress: {distance} m · WASD / arrow keys</p>
+        <h2>Somnath Yatra</h2><p>{message}</p><p>Mapped approach: {distance} / {Math.round(ROAD_LENGTH / 0.45)} m · WASD / arrow keys</p>
         <p>Footwear: {progress.footwearStored ? 'jama' : 'pehne hue'} · Gadgets: {progress.gadgetsStored ? 'jama' : 'saath hain'} · Darshan: {progress.visited.somnath ? 'complete' : 'pending'}</p>
         <p>🪙 {progress.coins} · Khana {progress.inventory.food} · Prasad {progress.inventory.prasad} · Chadhawa {progress.inventory.offering}</p>
         <button className="action" onClick={toggleMode}>{mode === 'walk' ? 'Gaadi chalayein' : 'Paidal chalein'}</button>{' '}
