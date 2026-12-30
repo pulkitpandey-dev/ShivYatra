@@ -21,6 +21,9 @@ export default function Game() {
   const [distance, setDistance] = useState(0);
   const [message, setMessage] = useState('Somnath area ka initial 3D prototype. Mandir ki taraf chaliye.');
   const [error, setError] = useState('');
+  const [footwearStored, setFootwearStored] = useState(false);
+  const [gadgetsStored, setGadgetsStored] = useState(false);
+  const [darshanComplete, setDarshanComplete] = useState(false);
 
   useEffect(() => {
     const mount = host.current;
@@ -52,6 +55,7 @@ export default function Game() {
     };
     somnathMap.roads.forEach(road => mappedLine(road.points, road.type === 'footway' || road.type === 'pedestrian' ? 0xf5deaa : 0x75888b, 0.14));
     if (somnathMap.temple) mappedLine(somnathMap.temple.outline, 0xffcc74, 0.2);
+    if (somnathMap.templeBuilding) mappedLine(somnathMap.templeBuilding.outline, 0xffe8a8, 0.24);
     box(scene, [12, 0.1, 265], 0x545755, 22, 0.08, 91);
     for (let z = -22; z < ROAD_END; z += 12) box(scene, [0.25, 0.03, 5], 0xe7d6a5, 22, 0.15, z);
     for (let side of [-1, 1]) {
@@ -68,6 +72,9 @@ export default function Game() {
     const spire = new THREE.Mesh(new THREE.ConeGeometry(6.4, 18, 4), new THREE.MeshStandardMaterial({ color: 0xc79d62, roughness: 0.8 }));
     spire.position.set(-10, 31.5, -34); spire.rotation.y = Math.PI / 4; spire.castShadow = true; scene.add(spire);
     box(scene, [3, 8, 0.8], 0x4d3e31, -10, 4.5, -22.5);
+    // Generic service markers near the placeholder entrance, not surveyed positions.
+    box(scene, [3.5, 2.5, 2.5], 0x887450, -1, 1.25, -16);
+    box(scene, [3.5, 2.5, 2.5], 0x746b5b, 4, 1.25, -16);
     for (let x of [-18, -2]) for (let z of [-43, -27]) box(scene, [1.2, 6, 1.2], 0x9e805b, x, 5, z);
     for (let i = 0; i < 48; i++) {
       const x = (Math.sin(i * 19.7) * 0.5 + 0.5) * 150 - 65;
@@ -120,9 +127,32 @@ export default function Game() {
   };
   const interact = () => {
     const p = position.current;
-    if (Math.hypot(p.x + 10, p.z + 22) < 12 && mode === 'walk') setMessage('Darshan point reached. Ye placeholder model hai; verified temple model aur access rules next milestone mein aayenge.');
+    if (Math.hypot(p.x + 10, p.z + 22) < 14 && mode === 'walk') {
+      if (!footwearStored || !gadgetsStored) setMessage('Somnath Trust ke niyam: footwear shoe house mein aur electronic gadgets cloak room mein jama karein. Dono seva free hain.');
+      else { setDarshanComplete(true); setMessage('Darshan complete. Mandir model aur entrance position abhi placeholder hain.'); }
+    }
     else setMessage('Darshan ke liye walking mode mein mandir ke entrance tak jaiye.');
   };
+  const storeItem = (kind: 'footwear' | 'gadgets') => {
+    if (mode !== 'walk' || Math.hypot(position.current.x + 10, position.current.z + 22) >= 20) { setMessage('Pehle paidal mandir ke entrance ke paas jaiye.'); return; }
+    if (kind === 'footwear') { setFootwearStored(true); setMessage('Footwear free shoe house mein jama ho gaya.'); }
+    else { setGadgetsStored(true); setMessage('Electronic gadgets free cloak room mein jama ho gaye.'); }
+  };
   const touch = (key: string, down: boolean) => { if (down) input.current.add(key); else input.current.delete(key); };
-  return <main><div className="viewport" ref={host} />{error ? <div className="error"><div className="card">{error}</div></div> : <><div className="top"><div><h1>ॐ ShivYatra</h1><small>Somnath · first playable milestone</small></div><div className="card">{mode === 'drive' ? '🚗 Driving' : '🚶 Walking'}</div></div><div className="notice">OSM survey lines: roads aur temple boundary · baaki scene placeholder hai<br />© OpenStreetMap contributors (ODbL)</div><div className="hud card"><h2>Somnath Yatra</h2><p>{message}</p><p>Road progress: {distance} m · WASD / arrow keys</p><button className="action" onClick={toggleMode}>{mode === 'walk' ? 'Gaadi chalayein' : 'Paidal chalein'}</button> <button className="action" onClick={interact}>Darshan</button></div><div className="mobile"><span /><button onPointerDown={() => touch('up', true)} onPointerUp={() => touch('up', false)} onPointerCancel={() => touch('up', false)}>↑</button><span /><button onPointerDown={() => touch('left', true)} onPointerUp={() => touch('left', false)} onPointerCancel={() => touch('left', false)}>←</button><button onPointerDown={() => touch('down', true)} onPointerUp={() => touch('down', false)} onPointerCancel={() => touch('down', false)}>↓</button><button onPointerDown={() => touch('right', true)} onPointerUp={() => touch('right', false)} onPointerCancel={() => touch('right', false)}>→</button></div></>}</main>;
+  return <main>
+    <div className="viewport" ref={host} />
+    {error ? <div className="error"><div className="card">{error}</div></div> : <>
+      <div className="top"><div><h1>ॐ ShivYatra</h1><small>Somnath · first playable milestone</small></div><div className="card">{mode === 'drive' ? '🚗 Driving' : '🚶 Walking'}</div></div>
+      <div className="notice">OSM survey lines: roads aur temple outlines · baaki scene placeholder hai<br />© OpenStreetMap contributors (ODbL)</div>
+      <div className="hud card">
+        <h2>Somnath Yatra</h2><p>{message}</p><p>Road progress: {distance} m · WASD / arrow keys</p>
+        <p>Footwear: {footwearStored ? 'jama' : 'pehne hue'} · Gadgets: {gadgetsStored ? 'jama' : 'saath hain'} · Darshan: {darshanComplete ? 'complete' : 'pending'}</p>
+        <button className="action" onClick={toggleMode}>{mode === 'walk' ? 'Gaadi chalayein' : 'Paidal chalein'}</button>{' '}
+        <button className="action" onClick={() => storeItem('footwear')}>Footwear jama</button>{' '}
+        <button className="action" onClick={() => storeItem('gadgets')}>Gadgets jama</button>{' '}
+        <button className="action" onClick={interact}>Darshan</button>
+      </div>
+      <div className="mobile"><span /><button onPointerDown={() => touch('up', true)} onPointerUp={() => touch('up', false)} onPointerCancel={() => touch('up', false)}>↑</button><span /><button onPointerDown={() => touch('left', true)} onPointerUp={() => touch('left', false)} onPointerCancel={() => touch('left', false)}>←</button><button onPointerDown={() => touch('down', true)} onPointerUp={() => touch('down', false)} onPointerCancel={() => touch('down', false)}>↓</button><button onPointerDown={() => touch('right', true)} onPointerUp={() => touch('right', false)} onPointerCancel={() => touch('right', false)}>→</button></div>
+    </>}
+  </main>;
 }
