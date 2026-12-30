@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import somnathMap from '@/data/somnath-osm.json';
 import { addSomnathInspiredTemple } from '@/components/temple';
+import { addBuildingMassing } from '@/components/buildings';
 import { lengthOfPath, nearestDistanceOnPath, pointOnPath, type Point } from '@/lib/road';
+import { pointInPolygon, worldToMapped } from '@/lib/geometry';
 import { buyItem, freshProgress, LABELS, parseProgress, PRICES, SAVE_KEY, useItem, type Item } from '@/lib/progress';
 
 type Mode = 'walk' | 'drive';
@@ -79,6 +81,7 @@ export default function Game() {
     somnathMap.roads.forEach(road => mappedLine(road.points, road.type === 'footway' || road.type === 'pedestrian' ? 0xf5deaa : 0x75888b, 0.14));
     if (somnathMap.temple) mappedLine(somnathMap.temple.outline, 0xffcc74, 0.2);
     if (somnathMap.templeBuilding) mappedLine(somnathMap.templeBuilding.outline, 0xffe8a8, 0.24);
+    addBuildingMassing(scene, somnathMap.buildings);
     for (let i = 1; i < APPROACH_ROAD.length; i++) {
       const a = APPROACH_ROAD[i - 1], b = APPROACH_ROAD[i];
       const span = Math.hypot(b.x - a.x, b.z - a.z), angle = Math.atan2(b.x - a.x, b.z - a.z);
@@ -134,7 +137,9 @@ export default function Game() {
         const length = Math.hypot(forward, strafe) || 1;
         const nextX = Math.max(-100, Math.min(110, p.x + strafe / length * 7 * dt));
         const nextZ = Math.max(-250, Math.min(140, p.z + forward / length * 7 * dt));
-        if (!(nextX > -33 && nextX < 0 && nextZ > -56 && nextZ < -35)) { p.x = nextX; p.z = nextZ; }
+        const mappedPoint = worldToMapped(nextX, nextZ);
+        const insideBuilding = pointInPolygon(mappedPoint, somnathMap.templeBuilding.outline) || somnathMap.buildings.some(building => pointInPolygon(mappedPoint, building.outline));
+        if (!insideBuilding) { p.x = nextX; p.z = nextZ; }
       }
       avatar.visible = !driving; car.visible = driving;
       const actor = driving ? car : avatar; actor.position.set(p.x, 0, p.z);

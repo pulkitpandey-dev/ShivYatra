@@ -21,4 +21,4 @@ Open `http://localhost:3000`. Use WASD or arrow keys to move. On touch screens u
 
 See [PLAN.md](PLAN.md) for the researched map, detailed temple, trek, shops and save system milestones. The previous 2D demo is in `prototype/`.
 
-The first [Somnath map survey](data/SOURCES.md) is rendered as road and footway lines, a mini map, a short drivable approach segment, and an original Somnath-inspired temple on the mapped building footprint. Its limits and OSM attribution are documented there. The wider game, including verified road access and architectural detail, full intercity driving routes, Kashi, and Kedarnath trek, is still in development.
+The first [Somnath map survey](data/SOURCES.md) is rendered as road and footway lines, a mini map, a short drivable approach segment, 60 surrounding building masses with walking collision, and an original Somnath-inspired temple on the mapped building footprint. Its limits and OSM attribution are documented there. The wider game, including verified road access and architectural detail, full intercity driving routes, Kashi, and Kedarnath trek, is still in development.
