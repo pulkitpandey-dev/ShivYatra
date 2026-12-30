@@ -11,7 +11,7 @@
 
 ## Accuracy status
 
-This is a **map survey overlay**, not a verified 3D reconstruction. OSM geometry does not establish road access, driving permissions, temple entry routes, current construction, elevation, or architectural detail. The existing rendered road, coastline, trees, temple, service counters and vehicle remain original placeholder geometry. In particular, the driving strip and service counter positions must not be represented as the real Somnath layout. The Trust pages do not grant a license to copy their photos into the game; no photo assets were imported.
+This is a **map survey overlay**, not a verified 3D reconstruction. OSM geometry does not establish road access, driving permissions, temple entry routes, current construction, elevation, or architectural detail. The 3D building mass now follows the mapped building footprint; its height, spire and doorway are artistic blockout. The rendered road, coastline, trees, service counters and vehicle remain original placeholder geometry. In particular, the driving strip and service counter positions must not be represented as the real Somnath layout. The Trust pages do not grant a license to copy their photos into the game; no photo assets were imported.
 
 ## Before replacing placeholders
 

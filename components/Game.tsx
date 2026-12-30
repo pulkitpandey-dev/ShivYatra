@@ -22,6 +22,7 @@ export default function Game() {
   const position = useRef({ x: 0, z: 36 });
   const [mode, setMode] = useState<Mode>('walk');
   const [distance, setDistance] = useState(0);
+  const [mapPoint, setMapPoint] = useState({ east: 22, south: 156 });
   const [message, setMessage] = useState('Somnath area ka initial 3D prototype. Mandir ki taraf chaliye.');
   const [error, setError] = useState('');
   const [progress, setProgress] = useState(freshProgress);
@@ -79,19 +80,24 @@ export default function Game() {
       }
     }
 
-    // Original placeholder geometry. It is not a measured model of Somnath temple.
-    box(scene, [27, 2, 28], 0xb59b71, -10, 1, -34);
-    box(scene, [22, 8, 22], 0xd7b780, -10, 6, -34);
-    box(scene, [7, 13, 7], 0xc5a36d, -10, 16, -34);
-    const spire = new THREE.Mesh(new THREE.ConeGeometry(6.4, 18, 4), new THREE.MeshStandardMaterial({ color: 0xc79d62, roughness: 0.8 }));
-    spire.position.set(-10, 31.5, -34); spire.rotation.y = Math.PI / 4; spire.castShadow = true; scene.add(spire);
-    box(scene, [3, 8, 0.8], 0x4d3e31, -10, 4.5, -22.5);
+    // Building mass follows the OSM footprint. Height and roof remain artistic blockout.
+    const footprint = somnathMap.templeBuilding.outline;
+    const shape = new THREE.Shape();
+    footprint.forEach(([east, south], index) => {
+      const x = -10 + east * 0.45, y = 34 - south * 0.45;
+      if (index === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+    });
+    shape.closePath();
+    const mass = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 9, bevelEnabled: false }), new THREE.MeshStandardMaterial({ color: 0xd3b07a, roughness: 0.9, side: THREE.DoubleSide }));
+    mass.rotation.x = -Math.PI / 2; mass.position.y = 0.15; mass.castShadow = true; mass.receiveShadow = true; scene.add(mass);
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(5.5, 19, 8), new THREE.MeshStandardMaterial({ color: 0xc79d62, roughness: 0.8 }));
+    spire.position.set(-17, 18.5, -46); spire.castShadow = true; scene.add(spire);
+    box(scene, [5, 4, 0.8], 0x4d3e31, -10, 2.2, -38);
     // Generic service markers near the placeholder entrance, not surveyed positions.
     box(scene, [3.5, 2.5, 2.5], 0x887450, -1, 1.25, -16);
     box(scene, [3.5, 2.5, 2.5], 0x746b5b, 4, 1.25, -16);
     box(scene, [7, 3, 4], 0xa87643, 10, 1.5, 25);
     box(scene, [8, 0.5, 5], 0xe2bd75, 10, 3.3, 25);
-    for (let x of [-18, -2]) for (let z of [-43, -27]) box(scene, [1.2, 6, 1.2], 0x9e805b, x, 5, z);
     for (let i = 0; i < 48; i++) {
       const x = (Math.sin(i * 19.7) * 0.5 + 0.5) * 150 - 65;
       const z = (Math.cos(i * 37.1) * 0.5 + 0.5) * 260 - 20;
@@ -124,7 +130,7 @@ export default function Game() {
       camera.position.lerp(new THREE.Vector3(p.x + (driving ? 12 : 9), driving ? 10 : 8, p.z + (driving ? 19 : 14)), Math.min(dt * 5, 1));
       camera.lookAt(p.x, 2.5, p.z - 8);
       renderer.render(scene, camera);
-      if (now - lastHud > 300) { lastHud = now; setDistance(Math.round(Math.max(0, p.z + 24))); }
+      if (now - lastHud > 300) { lastHud = now; setDistance(Math.round(Math.max(0, p.z + 24))); setMapPoint({ east: (p.x + 10) / 0.45, south: (p.z + 34) / 0.45 }); }
       if (now - lastSave > 1000) { lastSave = now; safeSave(POSITION_KEY, JSON.stringify(p)); }
     };
     frame = requestAnimationFrame(tick);
@@ -181,6 +187,15 @@ export default function Game() {
     {error ? <div className="error"><div className="card">{error}</div></div> : <>
       <div className="top"><div><h1>ॐ ShivYatra</h1><small>Somnath · first playable milestone</small></div><div className="card">{mode === 'drive' ? '🚗 Driving' : '🚶 Walking'}</div></div>
       <div className="notice">OSM survey lines: roads aur temple outlines · baaki scene placeholder hai<br />© OpenStreetMap contributors (ODbL)</div>
+      <div className="mini-map card" aria-label="Somnath map survey preview">
+        <strong>Somnath map</strong>
+        <svg viewBox="-180 -140 360 360" role="img" aria-label="OpenStreetMap paths, temple outline and player position">
+          {somnathMap.roads.map(road => <polyline key={road.osmWay} points={road.points.map(point => point.join(',')).join(' ')} fill="none" stroke={road.type === 'footway' || road.type === 'pedestrian' ? '#e9cd97' : '#849da2'} strokeWidth={road.type === 'footway' ? 2 : 3} />)}
+          <polygon points={somnathMap.temple.outline.map(point => point.join(',')).join(' ')} fill="#e5b56e33" stroke="#e5b56e" strokeWidth="2" />
+          <circle cx={mapPoint.east} cy={mapPoint.south} r="7" fill="#ff685c" stroke="white" strokeWidth="2" />
+        </svg>
+        <small>Survey lines; access unverified</small>
+      </div>
       <div className="hud card">
         <h2>Somnath Yatra</h2><p>{message}</p><p>Road progress: {distance} m · WASD / arrow keys</p>
         <p>Footwear: {progress.footwearStored ? 'jama' : 'pehne hue'} · Gadgets: {progress.gadgetsStored ? 'jama' : 'saath hain'} · Darshan: {progress.visited.somnath ? 'complete' : 'pending'}</p>
