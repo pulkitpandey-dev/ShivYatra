@@ -1,0 +1,117 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
+
+type Mode = 'walk' | 'drive';
+const ROAD_END = 220;
+
+function box(scene: THREE.Scene, size: [number, number, number], color: number, x: number, y: number, z: number) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshStandardMaterial({ color, roughness: 0.92 }));
+  mesh.position.set(x, y, z); scene.add(mesh); return mesh;
+}
+
+export default function Game() {
+  const host = useRef<HTMLDivElement>(null);
+  const input = useRef(new Set<string>());
+  const modeRef = useRef<Mode>('walk');
+  const position = useRef({ x: 0, z: 36 });
+  const [mode, setMode] = useState<Mode>('walk');
+  const [distance, setDistance] = useState(0);
+  const [message, setMessage] = useState('Somnath area ka initial 3D prototype. Mandir ki taraf chaliye.');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const mount = host.current;
+    if (!mount) return;
+    let renderer: THREE.WebGLRenderer;
+    try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
+    catch { setError('Is browser mein WebGL available nahi hai. Hardware acceleration enabled browser mein game kholen.'); return; }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.7));
+    renderer.setSize(mount.clientWidth, mount.clientHeight);
+    renderer.shadowMap.enabled = true;
+    mount.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9bc9d5); scene.fog = new THREE.Fog(0x9bc9d5, 95, 310);
+    const camera = new THREE.PerspectiveCamera(62, mount.clientWidth / mount.clientHeight, 0.1, 550);
+    scene.add(new THREE.HemisphereLight(0xd9f3ff, 0x8c7252, 2.2));
+    const sun = new THREE.DirectionalLight(0xffdfab, 2.4); sun.position.set(-35, 75, -60); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); scene.add(sun);
+
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 560), new THREE.MeshStandardMaterial({ color: 0xbba77e, roughness: 1 }));
+    ground.rotation.x = -Math.PI / 2; ground.position.z = 65; ground.receiveShadow = true; scene.add(ground);
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(120, 560), new THREE.MeshStandardMaterial({ color: 0x4e91aa, roughness: 0.65 }));
+    sea.rotation.x = -Math.PI / 2; sea.position.set(-145, 0.02, 65); scene.add(sea);
+    box(scene, [12, 0.1, 265], 0x545755, 22, 0.08, 91);
+    for (let z = -22; z < ROAD_END; z += 12) box(scene, [0.25, 0.03, 5], 0xe7d6a5, 22, 0.15, z);
+    for (let side of [-1, 1]) {
+      for (let z = -18; z < ROAD_END; z += 25) {
+        box(scene, [0.6, 2.4, 0.6], 0x5d5143, 22 + side * 9, 1.2, z);
+        box(scene, [1.2, 0.45, 0.9], 0xf6d38a, 22 + side * 9, 2.5, z);
+      }
+    }
+
+    // Original placeholder geometry. It is not a measured model of Somnath temple.
+    box(scene, [27, 2, 28], 0xb59b71, -10, 1, -34);
+    box(scene, [22, 8, 22], 0xd7b780, -10, 6, -34);
+    box(scene, [7, 13, 7], 0xc5a36d, -10, 16, -34);
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(6.4, 18, 4), new THREE.MeshStandardMaterial({ color: 0xc79d62, roughness: 0.8 }));
+    spire.position.set(-10, 31.5, -34); spire.rotation.y = Math.PI / 4; spire.castShadow = true; scene.add(spire);
+    box(scene, [3, 8, 0.8], 0x4d3e31, -10, 4.5, -22.5);
+    for (let x of [-18, -2]) for (let z of [-43, -27]) box(scene, [1.2, 6, 1.2], 0x9e805b, x, 5, z);
+    for (let i = 0; i < 48; i++) {
+      const x = (Math.sin(i * 19.7) * 0.5 + 0.5) * 150 - 65;
+      const z = (Math.cos(i * 37.1) * 0.5 + 0.5) * 260 - 20;
+      if (Math.abs(x - 22) < 19 || (x > -35 && x < 9 && z < -12 && z > -58)) continue;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 3, 6), new THREE.MeshStandardMaterial({ color: 0x614d36 })); trunk.position.set(x, 1.5, z); scene.add(trunk);
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(2.1, 7, 7), new THREE.MeshStandardMaterial({ color: 0x47784b })); crown.position.set(x, 5.6, z); scene.add(crown);
+    }
+
+    const avatar = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.8, 2.2, 5, 8), new THREE.MeshStandardMaterial({ color: 0xe1a148 })); body.position.y = 1.9; avatar.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.68, 12, 8), new THREE.MeshStandardMaterial({ color: 0xd39b72 })); head.position.y = 3.7; avatar.add(head); scene.add(avatar);
+    const car = new THREE.Group();
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(3, 1.2, 5), new THREE.MeshStandardMaterial({ color: 0x23596c })); chassis.position.y = 1.1; car.add(chassis);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.8, 2.5), new THREE.MeshStandardMaterial({ color: 0x173e4d })); roof.position.set(0, 2, -0.2); car.add(roof);
+    for (const x of [-1.5, 1.5]) for (const z of [-1.5, 1.5]) { const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.4, 10), new THREE.MeshStandardMaterial({ color: 0x222222 })); wheel.rotation.z = Math.PI / 2; wheel.position.set(x, 0.65, z); car.add(wheel); } scene.add(car);
+
+    let frame = 0; let last = performance.now(); let lastHud = 0;
+    const tick = (now: number) => {
+      frame = requestAnimationFrame(tick);
+      const dt = Math.min((now - last) / 1000, 0.05); last = now;
+      const pressed = input.current, p = position.current, driving = modeRef.current === 'drive';
+      const forward = Number(pressed.has('ArrowUp') || pressed.has('w') || pressed.has('up')) - Number(pressed.has('ArrowDown') || pressed.has('s') || pressed.has('down'));
+      const strafe = Number(pressed.has('ArrowRight') || pressed.has('d') || pressed.has('right')) - Number(pressed.has('ArrowLeft') || pressed.has('a') || pressed.has('left'));
+      const length = Math.hypot(forward, strafe) || 1, speed = driving ? 24 : 7;
+      p.x = Math.max(driving ? 17 : -75, Math.min(driving ? 27 : 75, p.x + strafe / length * speed * dt));
+      p.z = Math.max(driving ? -24 : -65, Math.min(ROAD_END, p.z - forward / length * speed * dt));
+      avatar.visible = !driving; car.visible = driving;
+      const actor = driving ? car : avatar; actor.position.set(p.x, 0, p.z);
+      if (forward || strafe) actor.rotation.y = Math.atan2(-strafe, -forward);
+      camera.position.lerp(new THREE.Vector3(p.x + (driving ? 12 : 9), driving ? 10 : 8, p.z + (driving ? 19 : 14)), Math.min(dt * 5, 1));
+      camera.lookAt(p.x, 2.5, p.z - 8);
+      renderer.render(scene, camera);
+      if (now - lastHud > 300) { lastHud = now; setDistance(Math.round(Math.max(0, p.z + 24))); }
+    };
+    frame = requestAnimationFrame(tick);
+    const resize = () => { if (!mount) return; camera.aspect = mount.clientWidth / mount.clientHeight; camera.updateProjectionMatrix(); renderer.setSize(mount.clientWidth, mount.clientHeight); };
+    const keyDown = (event: KeyboardEvent) => { if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(event.key)) event.preventDefault(); input.current.add(event.key.length === 1 ? event.key.toLowerCase() : event.key); };
+    const keyUp = (event: KeyboardEvent) => input.current.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key);
+    window.addEventListener('resize', resize); window.addEventListener('keydown', keyDown); window.addEventListener('keyup', keyUp);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('resize', resize); window.removeEventListener('keydown', keyDown); window.removeEventListener('keyup', keyUp); renderer.dispose(); mount.removeChild(renderer.domElement); scene.traverse((object) => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); const materials = Array.isArray(object.material) ? object.material : [object.material]; materials.forEach(material => material.dispose()); } }); };
+  }, []);
+
+  const toggleMode = () => {
+    const next = modeRef.current === 'walk' ? 'drive' : 'walk';
+    if (next === 'drive' && position.current.z < -20) { setMessage('Mandir ke paas gaadi nahi ja sakti. Road par laut kar drive karein.'); return; }
+    modeRef.current = next; setMode(next);
+    if (next === 'drive') position.current.x = 22;
+    setMessage(next === 'drive' ? 'Driving demo: road par aage badhein. Real map data abhi jodna hai.' : 'Walking mode: mandir ke paas ja sakte hain.');
+  };
+  const interact = () => {
+    const p = position.current;
+    if (Math.hypot(p.x + 10, p.z + 22) < 12 && mode === 'walk') setMessage('Darshan point reached. Ye placeholder model hai; verified temple model aur access rules next milestone mein aayenge.');
+    else setMessage('Darshan ke liye walking mode mein mandir ke entrance tak jaiye.');
+  };
+  const touch = (key: string, down: boolean) => { if (down) input.current.add(key); else input.current.delete(key); };
+  return <main><div className="viewport" ref={host} />{error ? <div className="error"><div className="card">{error}</div></div> : <><div className="top"><div><h1>ॐ ShivYatra</h1><small>Somnath · first playable milestone</small></div><div className="card">{mode === 'drive' ? '🚗 Driving' : '🚶 Walking'}</div></div><div className="notice">Concept environment · accurate map aur temple model abhi pending hain</div><div className="hud card"><h2>Somnath Yatra</h2><p>{message}</p><p>Road progress: {distance} m · WASD / arrow keys</p><button className="action" onClick={toggleMode}>{mode === 'walk' ? 'Gaadi chalayein' : 'Paidal chalein'}</button> <button className="action" onClick={interact}>Darshan</button></div><div className="mobile"><span /><button onPointerDown={() => touch('up', true)} onPointerUp={() => touch('up', false)} onPointerCancel={() => touch('up', false)}>↑</button><span /><button onPointerDown={() => touch('left', true)} onPointerUp={() => touch('left', false)} onPointerCancel={() => touch('left', false)}>←</button><button onPointerDown={() => touch('down', true)} onPointerUp={() => touch('down', false)} onPointerCancel={() => touch('down', false)}>↓</button><button onPointerDown={() => touch('right', true)} onPointerUp={() => touch('right', false)} onPointerCancel={() => touch('right', false)}>→</button></div></>}</main>;
+}

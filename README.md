@@ -1,0 +1,20 @@
+# ShivYatra
+
+Browser based Jyotirling journey game. The current milestone is a **3D concept environment**, not a geographically accurate reconstruction.
+
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+Open `http://localhost:3000`. Use WASD or arrow keys to move. On touch screens use the on-screen directional buttons. Use **Gaadi chalayein / Paidal chalein** to switch modes and **Darshan** near the placeholder temple entrance.
+
+## Current milestone
+
+- Next.js, TypeScript and Three.js foundation
+- Original placeholder 3D scene with a temple, short road, walking and driving
+- Keyboard and touch movement, responsive HUD, WebGL error message
+
+See [PLAN.md](PLAN.md) for the researched map, detailed temple, trek, shops and save system milestones. The previous 2D demo is in `prototype/`.
