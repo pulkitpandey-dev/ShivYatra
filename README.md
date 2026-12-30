@@ -18,3 +18,5 @@ Open `http://localhost:3000`. Use WASD or arrow keys to move. On touch screens u
 - Keyboard and touch movement, responsive HUD, WebGL error message
 
 See [PLAN.md](PLAN.md) for the researched map, detailed temple, trek, shops and save system milestones. The previous 2D demo is in `prototype/`.
+
+The first [Somnath map survey](data/SOURCES.md) is now rendered as road, footway, and temple boundary lines in the 3D scene. Its limits and OSM attribution are documented there.

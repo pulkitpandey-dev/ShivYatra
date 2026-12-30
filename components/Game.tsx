@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import somnathMap from '@/data/somnath-osm.json';
 
 type Mode = 'walk' | 'drive';
 const ROAD_END = 220;
@@ -41,6 +42,16 @@ export default function Game() {
     ground.rotation.x = -Math.PI / 2; ground.position.z = 65; ground.receiveShadow = true; scene.add(ground);
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(120, 560), new THREE.MeshStandardMaterial({ color: 0x4e91aa, roughness: 0.65 }));
     sea.rotation.x = -Math.PI / 2; sea.position.set(-145, 0.02, 65); scene.add(sea);
+    // Survey overlay: OSM coordinates are metres east/south of the mapped temple centre.
+    // Keep separate from the fictional drivable strip until road access is verified.
+    const mappedLine = (points: number[][], color: number, height: number) => {
+      const positions: number[] = [];
+      for (const [east, south] of points) positions.push(-10 + east * 0.45, height, -34 + south * 0.45);
+      const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      const line = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color })); scene.add(line);
+    };
+    somnathMap.roads.forEach(road => mappedLine(road.points, road.type === 'footway' || road.type === 'pedestrian' ? 0xf5deaa : 0x75888b, 0.14));
+    if (somnathMap.temple) mappedLine(somnathMap.temple.outline, 0xffcc74, 0.2);
     box(scene, [12, 0.1, 265], 0x545755, 22, 0.08, 91);
     for (let z = -22; z < ROAD_END; z += 12) box(scene, [0.25, 0.03, 5], 0xe7d6a5, 22, 0.15, z);
     for (let side of [-1, 1]) {
@@ -113,5 +124,5 @@ export default function Game() {
     else setMessage('Darshan ke liye walking mode mein mandir ke entrance tak jaiye.');
   };
   const touch = (key: string, down: boolean) => { if (down) input.current.add(key); else input.current.delete(key); };
-  return <main><div className="viewport" ref={host} />{error ? <div className="error"><div className="card">{error}</div></div> : <><div className="top"><div><h1>ॐ ShivYatra</h1><small>Somnath · first playable milestone</small></div><div className="card">{mode === 'drive' ? '🚗 Driving' : '🚶 Walking'}</div></div><div className="notice">Concept environment · accurate map aur temple model abhi pending hain</div><div className="hud card"><h2>Somnath Yatra</h2><p>{message}</p><p>Road progress: {distance} m · WASD / arrow keys</p><button className="action" onClick={toggleMode}>{mode === 'walk' ? 'Gaadi chalayein' : 'Paidal chalein'}</button> <button className="action" onClick={interact}>Darshan</button></div><div className="mobile"><span /><button onPointerDown={() => touch('up', true)} onPointerUp={() => touch('up', false)} onPointerCancel={() => touch('up', false)}>↑</button><span /><button onPointerDown={() => touch('left', true)} onPointerUp={() => touch('left', false)} onPointerCancel={() => touch('left', false)}>←</button><button onPointerDown={() => touch('down', true)} onPointerUp={() => touch('down', false)} onPointerCancel={() => touch('down', false)}>↓</button><button onPointerDown={() => touch('right', true)} onPointerUp={() => touch('right', false)} onPointerCancel={() => touch('right', false)}>→</button></div></>}</main>;
+  return <main><div className="viewport" ref={host} />{error ? <div className="error"><div className="card">{error}</div></div> : <><div className="top"><div><h1>ॐ ShivYatra</h1><small>Somnath · first playable milestone</small></div><div className="card">{mode === 'drive' ? '🚗 Driving' : '🚶 Walking'}</div></div><div className="notice">OSM survey lines: roads aur temple boundary · baaki scene placeholder hai<br />© OpenStreetMap contributors (ODbL)</div><div className="hud card"><h2>Somnath Yatra</h2><p>{message}</p><p>Road progress: {distance} m · WASD / arrow keys</p><button className="action" onClick={toggleMode}>{mode === 'walk' ? 'Gaadi chalayein' : 'Paidal chalein'}</button> <button className="action" onClick={interact}>Darshan</button></div><div className="mobile"><span /><button onPointerDown={() => touch('up', true)} onPointerUp={() => touch('up', false)} onPointerCancel={() => touch('up', false)}>↑</button><span /><button onPointerDown={() => touch('left', true)} onPointerUp={() => touch('left', false)} onPointerCancel={() => touch('left', false)}>←</button><button onPointerDown={() => touch('down', true)} onPointerUp={() => touch('down', false)} onPointerCancel={() => touch('down', false)}>↓</button><button onPointerDown={() => touch('right', true)} onPointerUp={() => touch('right', false)} onPointerCancel={() => touch('right', false)}>→</button></div></>}</main>;
 }
