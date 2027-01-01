@@ -1,7 +1,0 @@
-# Intercity road survey
-
-- Routing source: [OSRM demo server](https://project-osrm.org/) with OpenStreetMap contributor data (ODbL 1.0), queried 2026-12-30 using `driving` profiles and full GeoJSON geometry. Route snapshots are stored in `somnath-kashi-road.json` and `kashi-gaurikund-road.json` after 35 m polyline simplification.
-- Somnath Temple vicinity to Kashi Vishwanath Temple vicinity: OSRM returned approximately **1,767 km** and **20.8 hours** of driving, based on its road network snapshot.
-- Kashi Vishwanath Temple vicinity to Gaurikund: OSRM returned approximately **1,026 km** and **14.9 hours** of driving. The journey must switch from vehicle to the mapped trek at Gaurikund.
-
-These are candidate routes, not validated turn-by-turn driving instructions. Endpoints are temple vicinity coordinates rather than verified parking locations. Current road closures, vehicle restrictions, weather, traffic, legal access and terrain are not represented. The `/routes` page is a geographic survey with a progress slider. Separate `/drive/...` pages let the player steer a car along each full candidate centreline with time compression and saved progress. Road width, shoulders, scenery and car behavior are procedural game approximations; this is a route simulation, not a verified road or terrain reconstruction. The second drive ends at Gaurikund, where the game changes to the walking trek.

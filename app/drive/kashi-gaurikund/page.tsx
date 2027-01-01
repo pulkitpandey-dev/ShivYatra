@@ -1,2 +1,2 @@
-import DriveJourney from '@/components/DriveJourney';
-export default function KashiGaurikundDrivePage() { return <DriveJourney leg="kashi-gaurikund" />; }
+import { redirect } from 'next/navigation';
+export default function OldKashiDrivePage() { redirect('/kedarnath/guide'); }

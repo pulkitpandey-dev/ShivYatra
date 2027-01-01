@@ -1,2 +1,2 @@
-import DriveJourney from '@/components/DriveJourney';
-export default function SomnathKashiDrivePage() { return <DriveJourney leg="somnath-kashi" />; }
+import { redirect } from 'next/navigation';
+export default function OldSomnathDrivePage() { redirect('/kashi/guide'); }
