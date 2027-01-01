@@ -9,11 +9,11 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`. Choose a temple, read its five chapters or open its travel guide. `npm test`, `npm run typecheck` and `npm run build` verify the site.
+Open `http://localhost:3000`. Choose a temple, read its seven chapters or open its travel guide. `npm test`, `npm run typecheck` and `npm run build` verify the site.
 
 ## Current experience
 
-- Three temple pages with five short comic-style chapters each. Panels distinguish place context, religious tradition and documented history.
+- Three temple pages with seven short comic-style chapters each. Panels distinguish place context, religious tradition and documented history.
 - Chapter-level sources, previous/next navigation, local bookmarks and a larger-text control.
 - Separate travel guides with railway and airport arrival points, last-mile steps, live map links and source notes.
 - Old game route URLs redirect to the new site.

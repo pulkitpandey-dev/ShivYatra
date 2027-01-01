@@ -6,7 +6,7 @@ ShivYatra is a Hindi-first reading experience for Somnath, Kashi Vishwanath, and
 
 ## Delivered
 
-- Homepage, temple pages, five chapters per temple and a mobile-friendly comic reader.
+- Homepage, temple pages, seven chapters per temple and a mobile-friendly comic reader.
 - Religious tradition, history and place labels, with chapter source links.
 - Bookmarks, larger-text control, previous/next chapter navigation.
 - Railway/airport arrival notes, onward steps, external live map links and links to official notices.

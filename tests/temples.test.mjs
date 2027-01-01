@@ -5,7 +5,7 @@ import { temples } from '../lib/temples.ts';
 test('all three temple stories have readable panels and sources', () => {
   assert.deepEqual(temples.map(({ slug }) => slug), ['somnath', 'kashi', 'kedarnath']);
   for (const temple of temples) {
-    assert.equal(temple.chapters.length, 5);
+    assert.equal(temple.chapters.length, 7);
     assert.ok(temple.sources.length > 0);
     assert.ok(temple.guide.station && temple.guide.airport);
     assert.ok(temple.guide.stationPlace && temple.guide.airportPlace && temple.guide.destinationPlace);

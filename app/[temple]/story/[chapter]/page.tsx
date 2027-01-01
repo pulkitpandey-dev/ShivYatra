@@ -1,10 +1,16 @@
 import Link from 'next/link';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Bookmark from '@/components/Bookmark';
 import ReaderTextSize from '@/components/ReaderTextSize';
 import { getTemple, temples } from '@/lib/temples';
 
 export function generateStaticParams() { return temples.flatMap(temple => temple.chapters.map(chapter => ({ temple: temple.slug, chapter: chapter.slug }))); }
+export async function generateMetadata({ params }: { params: Promise<{ temple: string; chapter: string }> }): Promise<Metadata> {
+  const { temple: slug, chapter: chapterSlug } = await params;
+  const temple = getTemple(slug), chapter = temple?.chapters.find(item => item.slug === chapterSlug);
+  return { title: chapter && temple ? `${chapter.title} — ${temple.name}` : 'कहानी', description: chapter?.summary };
+}
 export default async function ChapterPage({ params }: { params: Promise<{ temple: string; chapter: string }> }) {
   const { temple: slug, chapter: chapterSlug } = await params, temple = getTemple(slug); const chapter = temple?.chapters.find(item => item.slug === chapterSlug); if (!temple || !chapter) notFound();
   const index = temple.chapters.indexOf(chapter), next = temple.chapters[index + 1], previous = temple.chapters[index - 1];

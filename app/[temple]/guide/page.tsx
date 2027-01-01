@@ -1,8 +1,13 @@
 import Link from 'next/link';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTemple, temples } from '@/lib/temples';
 
 export function generateStaticParams() { return temples.map(({ slug }) => ({ temple: slug })); }
+export async function generateMetadata({ params }: { params: Promise<{ temple: string }> }): Promise<Metadata> {
+  const { temple: slug } = await params, temple = getTemple(slug);
+  return { title: temple ? `${temple.name} यात्रा गाइड` : 'यात्रा गाइड', description: temple ? `${temple.name} के लिए रेलवे, एयरपोर्ट और आगे के मार्ग की जानकारी।` : undefined };
+}
 function mapDirections(origin: string, destination: string) { return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}`; }
 export default async function GuidePage({ params }: { params: Promise<{ temple: string }> }) {
   const { temple: slug } = await params, temple = getTemple(slug); if (!temple) notFound();
