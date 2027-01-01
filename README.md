@@ -14,7 +14,8 @@ Open `http://localhost:3000`. Choose a temple, read its seven chapters or open i
 ## Current experience
 
 - Three temple pages with seven short comic-style chapters each. Panels distinguish place context, religious tradition and documented history.
-- Chapter-level sources, previous/next navigation, local bookmarks and a larger-text control.
+- Interactive panel reader with next/previous controls, keyboard arrows, touch swipe, progress saving, panel context, and a full-story scroll mode.
+- Chapter-level sources, local bookmarks, larger-text control and a homepage resume card.
 - Separate travel guides with railway and airport arrival points, last-mile steps, live map links and source notes.
 - Old game route URLs redirect to the new site.
 
