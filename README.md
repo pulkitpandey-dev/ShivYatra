@@ -9,13 +9,13 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`. Choose a temple, open its introduction chapter or travel guide. `npm test`, `npm run typecheck` and `npm run build` verify the current milestone.
+Open `http://localhost:3000`. Choose a temple, read its five chapters or open its travel guide. `npm test`, `npm run typecheck` and `npm run build` verify the site.
 
-## Current milestone
+## Current experience
 
-- Temple selection homepage and dedicated pages for three temples.
-- Comic-style chapter reader with clearly labelled place context, religious tradition and history panels, source links and local bookmarks.
-- Separate travel guide pages. Station and airport names are preliminary; distances and last-mile routes await verification.
-- Old game route URLs redirect to the relevant new pages.
+- Three temple pages with five short comic-style chapters each. Panels distinguish place context, religious tradition and documented history.
+- Chapter-level sources, previous/next navigation, local bookmarks and a larger-text control.
+- Separate travel guides with railway and airport arrival points, last-mile steps, live map links and source notes.
+- Old game route URLs redirect to the new site.
 
-The current visuals are original CSS placeholders, not completed comic illustrations. The introductory chapters do not yet contain a full temple history. See [PLAN.md](PLAN.md) for the research, art and guide milestones.
+The visuals are original CSS illustrations. They are symbolic panels, not architectural reconstructions. Exact station-to-temple road distances and some access details still require local verification. Uttarakhand Tourism's own Kedarnath page has conflicting trek distances, so the guide explains the conflict instead of asserting one number. See [SOURCES.md](SOURCES.md) for the source ledger and [PLAN.md](PLAN.md) for remaining editorial and art work.

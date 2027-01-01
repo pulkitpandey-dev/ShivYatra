@@ -2,23 +2,20 @@
 
 ## Purpose
 
-ShivYatra is a Hindi-first reading experience for Somnath, Kashi Vishwanath, and Kedarnath. Visitors select a temple, read its illustrated story in short chapters, and consult a separate practical travel guide. It is not a game.
+ShivYatra is a Hindi-first reading experience for Somnath, Kashi Vishwanath, and Kedarnath. Visitors choose a temple, read a chapter-based story, and consult a practical travel guide. It is not a game.
 
-## Editorial rules
+## Delivered
 
-- Mark every story panel as religious tradition, documented history, or place context. Do not present faith narratives as established history.
-- Link historical claims to reviewable sources. Record source, review date and uncertainty before publishing exact dates or contested events.
-- Use original or properly licensed illustrations with recorded provenance. The first CSS visuals are design placeholders, not historical reconstructions.
-- Verify station choices, station-to-temple distance, local transport, access points, registration, seasonal restrictions and trek distance with current authoritative sources before publishing them as travel instructions.
+- Homepage, temple pages, five chapters per temple and a mobile-friendly comic reader.
+- Religious tradition, history and place labels, with chapter source links.
+- Bookmarks, larger-text control, previous/next chapter navigation.
+- Railway/airport arrival notes, onward steps, external live map links and links to official notices.
+- Old game route redirects and removal of game code, assets and dependencies.
 
-## Delivery milestones
+## Editorial rules and remaining work
 
-1. **Foundation — in progress:** Replace game routes with temple selection, comic reader and guide layouts. Preserve links with redirects. Add content schema, accessibility basics and checks.
-2. **Research and scripts:** Prepare a source ledger and 6–10 chapter outline per temple. Complete Hindi scripts with separate faith/history labels and editorial review.
-3. **Art and reading experience:** Produce original panel illustrations for each approved chapter, add captions and alt text, reader navigation, bookmarking and optional text-size control.
-4. **Verified travel guides:** Research arrival stations and airports, distance and last-mile directions, official entry notices, and Kedarnath's current walking route. Publish review dates and source links.
-5. **Release:** Test all chapters and guides on mobile and desktop, accessibility, slow connections, old-route redirects and editorial accuracy.
-
-## Current limits
-
-Only the introduction chapter of each temple is available. The guide currently names possible arrival points but deliberately omits unverified distances and local directions. Detailed history, original illustrated panels and verified travel routes are upcoming editorial work.
+- Verify contested historical details with primary or scholarly sources before expanding beyond the present concise account. Wikipedia supplied an initial cross-check; see `SOURCES.md`.
+- Replace the symbolic CSS panels with original, source-reviewed illustrations that depict each chapter faithfully. Record image rights and alt text.
+- Verify exact Kashi station-to-allowed-gate road distance, Somnath station approaches, and current Kedarnath drop point and trek length from local official guidance. Do not hide source conflicts.
+- Recheck seasonal openings, registration, entrance rules and transport availability regularly. Display last-reviewed dates.
+- Run editorial review by a Hindi reader and test on representative phones and desktop browsers before public release.
